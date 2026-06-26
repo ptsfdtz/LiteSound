@@ -49,12 +49,27 @@ func NewStore(appName string) *Store {
 	return &Store{appName: appName}
 }
 
-func (s *Store) stateFilePath() (string, error) {
+func (s *Store) ConfigDir() (string, error) {
 	configDir, err := os.UserConfigDir()
 	if err != nil {
 		return "", err
 	}
-	dir := filepath.Join(configDir, s.appName)
+	return filepath.Join(configDir, s.appName), nil
+}
+
+func (s *Store) LibraryCacheFilePath() (string, error) {
+	dir, err := s.ConfigDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "library-cache.json"), nil
+}
+
+func (s *Store) stateFilePath() (string, error) {
+	dir, err := s.ConfigDir()
+	if err != nil {
+		return "", err
+	}
 	return filepath.Join(dir, "state.json"), nil
 }
 

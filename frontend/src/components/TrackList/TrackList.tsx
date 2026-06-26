@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 type TrackListProps = {
   files: MusicFile[];
   active?: MusicFile;
+  status: string;
   favoritePaths: string[];
   playlistName?: string;
   onToggleFavorite: (path: string) => void;
@@ -19,6 +20,7 @@ export function TrackList(props: TrackListProps) {
   const {
     files,
     active,
+    status,
     favoritePaths,
     playlistName,
     onToggleFavorite,
@@ -31,8 +33,9 @@ export function TrackList(props: TrackListProps) {
   const showRemove = Boolean(playlistName && playlistName !== favoritesKey);
 
   return (
-    <aside className="flex max-h-[calc(100vh-180px)] flex-col gap-2 overflow-auto rounded-2xl border border-border bg-card p-4 shadow-[0_16px_32px_var(--panel-glow)] max-[900px]:max-h-none">
-      <div role="listbox" className="flex flex-col gap-2">
+    <aside className="flex max-h-[calc(100vh-180px)] min-w-0 flex-col gap-2 overflow-y-auto overflow-x-hidden rounded-2xl border border-border bg-card p-4 shadow-[0_16px_32px_var(--panel-glow)] max-[900px]:max-h-none">
+      {status && <div className="px-3 pb-1 text-xs text-muted-foreground">{status}</div>}
+      <div role="listbox" className="flex min-w-0 flex-col gap-2">
         {files.map((file) => {
           const isFavorite = favoriteSet.has(file.path);
           const isActive = active?.path === file.path;
@@ -43,7 +46,7 @@ export function TrackList(props: TrackListProps) {
               aria-selected={isActive}
               tabIndex={0}
               className={cn(
-                'group flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-transparent px-3 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                'group flex w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border border-transparent px-3 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                 isActive ? 'border-primary bg-secondary' : 'hover:border-border hover:bg-secondary',
               )}
               onClick={() => onSelect(file)}
@@ -54,8 +57,8 @@ export function TrackList(props: TrackListProps) {
                 }
               }}
             >
-              <span className="text-sm leading-snug">{file.name}</span>
-              <span className="flex items-center gap-2">
+              <span className="min-w-0 flex-1 truncate text-sm leading-snug">{file.name}</span>
+              <span className="flex shrink-0 items-center gap-2">
                 {showRemove && (
                   <Button
                     variant="ghost"
@@ -99,9 +102,7 @@ export function TrackList(props: TrackListProps) {
           );
         })}
         {!files.length && (
-          <div className="px-3 py-2 text-sm text-muted-foreground">
-            No tracks match the filters.
-          </div>
+          <div className="px-3 py-2 text-sm text-muted-foreground">{t('track.noMatches')}</div>
         )}
       </div>
     </aside>

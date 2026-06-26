@@ -32,7 +32,6 @@ function App() {
     playlists,
     activePlaylist,
     selectPlaylist,
-    playlistStatus,
     createPlaylist,
     deletePlaylist,
     addTracksToPlaylist,
@@ -106,12 +105,12 @@ function App() {
           onDeletePlaylist={deletePlaylist}
           onAddTracks={addTracksToPlaylist}
           files={files}
-          status={playlistStatus}
           totalTracks={files.length}
         />
         <TrackList
           files={visibleFiles}
           active={player.active}
+          status={status}
           favoritePaths={favoritePaths}
           playlistName={activePlaylist?.name}
           onToggleFavorite={toggleFavorite}

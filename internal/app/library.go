@@ -1,8 +1,12 @@
 package app
 
 import (
+	"LiteSound/internal/library"
 	"LiteSound/internal/media"
+	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
+
+const libraryScanSnapshotEvent = "library:scan:snapshot"
 
 func (a *App) GetMusicDir() string {
 	if a.store == nil {
@@ -43,9 +47,30 @@ func (a *App) ListMusicFiles() ([]media.MusicFile, error) {
 	return a.library.ListMusicFiles()
 }
 
+func (a *App) GetCachedMusicFiles() ([]media.MusicFile, error) {
+	if a.library == nil {
+		return nil, nil
+	}
+	return a.library.CachedMusicFiles()
+}
+
+func (a *App) RefreshMusicFiles() {
+	if a.library == nil {
+		return
+	}
+	a.library.StartLibraryScan(a.emitLibraryScanSnapshot)
+}
+
 func (a *App) ReadMusicFile(path string) ([]byte, error) {
 	if a.library == nil {
 		return nil, nil
 	}
 	return a.library.ReadMusicFile(path)
+}
+
+func (a *App) emitLibraryScanSnapshot(snapshot library.ScanSnapshot) {
+	if a == nil || a.ctx == nil {
+		return
+	}
+	wailsruntime.EventsEmit(a.ctx, libraryScanSnapshotEvent, snapshot)
 }

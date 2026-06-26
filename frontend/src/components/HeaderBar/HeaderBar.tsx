@@ -1,7 +1,6 @@
 import {
   FaAdjust,
   FaCog,
-  FaFolderOpen,
   FaGlobe,
   FaMoon,
   FaPlus,
@@ -227,13 +226,13 @@ export function HeaderBar(props: HeaderBarProps) {
       </div>
 
       <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
-        <DialogContent className="max-w-[560px] rounded-[18px] border border-border bg-card p-5 shadow-[0_20px_40px_var(--panel-glow)]">
+        <DialogContent className="w-[min(560px,calc(100vw-32px))] max-w-[calc(100vw-32px)] rounded-[18px] border border-border bg-card p-5 shadow-[0_20px_40px_var(--panel-glow)]">
           <DialogHeader>
             <DialogTitle>{t('settings.title')}</DialogTitle>
           </DialogHeader>
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-col gap-4">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-4">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <FaAdjust /> {t('settings.theme')}
                 </div>
@@ -279,7 +278,7 @@ export function HeaderBar(props: HeaderBarProps) {
                   </Button>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <FaGlobe /> {t('settings.language')}
                 </div>
@@ -313,47 +312,42 @@ export function HeaderBar(props: HeaderBarProps) {
                 </div>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Input
-                className="min-w-[220px] flex-1"
+                className="min-w-[220px] flex-1 max-[420px]:min-w-0"
                 value={dirValue}
                 onChange={(event) => setDirValue(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter') {
+                    return;
+                  }
+                  event.preventDefault();
+                  addDir(dirValue);
+                  setDirValue('');
+                }}
                 placeholder={t('settings.musicFolderPlaceholder')}
               />
               <Button
                 variant="secondary"
                 size="icon"
                 className="h-9 w-9 rounded-[10px]"
-                onClick={() => {
-                  addDir(dirValue);
-                  setDirValue('');
-                }}
+                onClick={handlePickDir}
                 aria-label={t('settings.addFolder')}
                 title={t('settings.addFolder')}
               >
                 <FaPlus />
               </Button>
-              <Button
-                variant="secondary"
-                size="icon"
-                className="h-9 w-9 rounded-[10px]"
-                onClick={handlePickDir}
-                aria-label={t('settings.browseFolder')}
-                title={t('settings.browseFolder')}
-              >
-                <FaFolderOpen />
-              </Button>
             </div>
-            <div className="flex max-h-40 flex-col gap-2 overflow-auto">
+            <div className="flex max-h-40 min-w-0 flex-col gap-2 overflow-y-auto overflow-x-hidden">
               {dirs.map((dir) => (
-                <div key={dir} className="flex items-center justify-between gap-2">
-                  <span className="flex-1 break-all rounded-xl border border-border px-3 py-2 text-xs text-muted-foreground">
+                <div key={dir} className="flex min-w-0 items-center justify-between gap-2">
+                  <span className="min-w-0 flex-1 break-all rounded-xl border border-border px-3 py-2 text-xs text-muted-foreground">
                     {dir}
                   </span>
                   <Button
                     variant="secondary"
                     size="icon"
-                    className="h-8 w-8 rounded-[10px]"
+                    className="h-8 w-8 shrink-0 rounded-[10px]"
                     onClick={() => setDirs((prev) => prev.filter((item) => item !== dir))}
                     aria-label={t('settings.removeFolder')}
                     title={t('settings.removeFolder')}

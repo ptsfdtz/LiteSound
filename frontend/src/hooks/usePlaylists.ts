@@ -9,7 +9,6 @@ export function usePlaylists() {
   const favoritesKey = '__favorites__';
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [activePlaylist, setActivePlaylist] = useState<Playlist | undefined>(undefined);
-  const [playlistStatus, setPlaylistStatus] = useState('');
 
   const favorites = playlists.find((playlist) => playlist.name === favoritesKey);
   const favoritePaths = favorites ? favorites.tracks : [];
@@ -22,7 +21,6 @@ export function usePlaylists() {
       setActivePlaylist(match);
     } catch (err: any) {
       const message = err?.message ?? t('playlistStatus.failedRefresh');
-      setPlaylistStatus(message);
       toast.error(message);
     }
   };
@@ -37,7 +35,6 @@ export function usePlaylists() {
       }
     } catch (err: any) {
       const message = err?.message ?? t('playlistStatus.failedRefresh');
-      setPlaylistStatus(message);
       toast.error(message);
     }
   };
@@ -51,7 +48,7 @@ export function usePlaylists() {
     try {
       await api.setActivePlaylist(playlist?.name ?? '');
     } catch (err: any) {
-      setPlaylistStatus(err?.message ?? t('playlistStatus.failedRefresh'));
+      toast.error(err?.message ?? t('playlistStatus.failedRefresh'));
     }
   };
 
@@ -63,12 +60,10 @@ export function usePlaylists() {
     try {
       await api.createPlaylist(trimmed);
       const message = t('playlistStatus.created');
-      setPlaylistStatus(message);
       toast.success(message);
       await refreshPlaylists();
     } catch (err: any) {
       const message = err?.message ?? t('playlistStatus.failedCreate');
-      setPlaylistStatus(message);
       toast.error(message);
     }
   };
@@ -82,12 +77,10 @@ export function usePlaylists() {
         await api.setActivePlaylist('');
       }
       const message = t('playlistStatus.deleted');
-      setPlaylistStatus(message);
       toast.success(message);
       await refreshPlaylists();
     } catch (err: any) {
       const message = err?.message ?? t('playlistStatus.failedDelete');
-      setPlaylistStatus(message);
       toast.error(message);
     }
   };
@@ -99,18 +92,15 @@ export function usePlaylists() {
       if (isFavorite) {
         await api.removeFromPlaylist(favoritesKey, path);
         const message = t('playlistStatus.unfavorited');
-        setPlaylistStatus(message);
         toast.success(message);
       } else {
         await api.addToPlaylist(favoritesKey, path);
         const message = t('playlistStatus.favorited');
-        setPlaylistStatus(message);
         toast.success(message);
       }
       await refreshPlaylists();
     } catch (err: any) {
       const message = err?.message ?? t('playlistStatus.failedFavorite');
-      setPlaylistStatus(message);
       toast.error(message);
     }
   };
@@ -120,12 +110,10 @@ export function usePlaylists() {
     try {
       await api.removeFromPlaylist(playlistName, path);
       const message = t('playlistStatus.removed');
-      setPlaylistStatus(message);
       toast.success(message);
       await refreshPlaylists();
     } catch (err: any) {
       const message = err?.message ?? t('playlistStatus.failedRemove');
-      setPlaylistStatus(message);
       toast.error(message);
     }
   };
@@ -133,7 +121,6 @@ export function usePlaylists() {
   const addTracksToPlaylist = async (playlistName: string, trackPaths: string[]) => {
     if (!playlistName || !trackPaths.length) {
       const message = t('playlistStatus.selectPrompt');
-      setPlaylistStatus(message);
       toast.info(message);
       return;
     }
@@ -144,7 +131,6 @@ export function usePlaylists() {
       await refreshPlaylists();
     } catch (err: any) {
       const message = err?.message ?? t('playlistStatus.failedAdd');
-      setPlaylistStatus(message);
       toast.error(message);
     }
   };
@@ -153,7 +139,6 @@ export function usePlaylists() {
     playlists,
     activePlaylist,
     selectPlaylist,
-    playlistStatus,
     refreshPlaylists,
     createPlaylist,
     deletePlaylist,

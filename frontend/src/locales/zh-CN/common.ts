@@ -39,7 +39,6 @@ const common = {
   'settings.save': '保存',
   'settings.addFolder': '添加文件夹',
   'settings.removeFolder': '移除文件夹',
-  'settings.browseFolder': '浏览文件夹',
   'settings.theme': '主题',
   'settings.themeSystem': '跟随系统',
   'settings.themeLight': '明亮',
@@ -63,6 +62,7 @@ const common = {
   'player.playMode.shuffle': '随机播放',
   'status.loading': '加载中...',
   'status.ready': '就绪',
+  'status.scanning': '正在扫描...已发现 {count} 首',
   'status.noFiles': '未找到音频文件。',
   'status.failedLoad': '加载音乐目录失败。',
   'status.failedRefresh': '刷新失败。',
@@ -81,6 +81,7 @@ const common = {
   'track.favorite': '加入收藏',
   'track.unfavorite': '移出收藏',
   'track.removeFromPlaylist': '移出歌单',
+  'track.noMatches': '没有符合筛选条件的歌曲。',
 } as const;
 
 export default common;

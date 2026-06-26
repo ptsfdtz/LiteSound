@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/services/api';
-import type { MusicFile } from '@/types/media';
+import type { LibraryScanSnapshot, MusicFile } from '@/types/media';
 import { useI18n } from '@/locales';
 import { toast } from 'sonner';
+import { EventsOn } from '../../wailsjs/runtime/runtime';
 
 export function useMusicLibrary() {
   const { t } = useI18n();
@@ -15,16 +16,62 @@ export function useMusicLibrary() {
   const [trackQuery, setTrackQuery] = useState('');
   const [lastPlayedPath, setLastPlayedPath] = useState('');
   const [lastPlayedAt, setLastPlayedAt] = useState(0);
+  const filesRef = useRef<MusicFile[]>([]);
+
+  const applyFiles = useCallback((list: MusicFile[]) => {
+    filesRef.current = list;
+    setFiles(list);
+  }, []);
+
+  const setLibraryStatus = useCallback(
+    (list: MusicFile[], scanning = false) => {
+      if (scanning) {
+        setStatus(t('status.scanning', { count: list.length }));
+        return;
+      }
+      setStatus(list.length ? t('status.ready') : t('status.noFiles'));
+    },
+    [t],
+  );
+
+  const startScan = useCallback(async () => {
+    setLibraryStatus(filesRef.current, true);
+    try {
+      await api.refreshMusicFiles();
+    } catch (err: any) {
+      const message = err?.message ?? t('status.failedRefresh');
+      setStatus(message);
+      toast.error(message);
+    }
+  }, [setLibraryStatus, t]);
 
   useEffect(() => {
     let mounted = true;
-    Promise.all([api.getMusicDirs(), api.listMusicFiles(), api.getLastPlayedRecord(), api.getFilters()])
-      .then(([dirs, list, lastPlayed, filters]) => {
+    const unsubscribe = EventsOn('library:scan:snapshot', (snapshot: LibraryScanSnapshot) => {
+      if (!mounted) return;
+      if (snapshot.error) {
+        const message = snapshot.error || t('status.failedRefresh');
+        setStatus(message);
+        toast.error(message);
+        return;
+      }
+      const list = snapshot.files ?? [];
+      applyFiles(list);
+      setLibraryStatus(list, !snapshot.done);
+    });
+
+    Promise.all([
+      api.getMusicDirs(),
+      api.getCachedMusicFiles(),
+      api.getLastPlayedRecord(),
+      api.getFilters(),
+    ])
+      .then(([dirs, cachedFiles, lastPlayed, filters]) => {
         if (!mounted) return;
         setMusicDirs(dirs);
         setMusicDir(dirs[0] ?? '');
-        setFiles(list);
-        setStatus(list.length ? t('status.ready') : t('status.noFiles'));
+        applyFiles(cachedFiles);
+        setLibraryStatus(cachedFiles, true);
         setLastPlayedPath(lastPlayed?.path || '');
         setLastPlayedAt(lastPlayed?.playedAt || 0);
         const [savedComposer, savedAlbum] = filters ?? [];
@@ -34,6 +81,7 @@ export function useMusicLibrary() {
         if (savedAlbum) {
           setAlbumFilter(savedAlbum);
         }
+        void startScan();
       })
       .catch((err) => {
         if (!mounted) return;
@@ -43,25 +91,15 @@ export function useMusicLibrary() {
       });
     return () => {
       mounted = false;
+      unsubscribe();
     };
-  }, []);
+  }, [applyFiles, setLibraryStatus, startScan, t]);
 
   useEffect(() => {
     void api.setFilters(composerFilter, albumFilter);
   }, [composerFilter, albumFilter]);
 
-  const refresh = async () => {
-    setStatus(t('status.loading'));
-    try {
-      const list = await api.listMusicFiles();
-      setFiles(list);
-      setStatus(list.length ? t('status.ready') : t('status.noFiles'));
-    } catch (err: any) {
-      const message = err?.message ?? t('status.failedRefresh');
-      setStatus(message);
-      toast.error(message);
-    }
-  };
+  const refresh = startScan;
 
   const updateMusicDirs = async (paths: string[]) => {
     setStatus(t('status.updatingDir'));
@@ -69,7 +107,8 @@ export function useMusicLibrary() {
       const nextDirs = await api.setMusicDirs(paths);
       setMusicDirs(nextDirs);
       setMusicDir(nextDirs[0] ?? '');
-      await refresh();
+      applyFiles([]);
+      await startScan();
     } catch (err: any) {
       const message = err?.message ?? t('status.failedUpdateDir');
       setStatus(message);

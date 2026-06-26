@@ -39,7 +39,6 @@ const common = {
   'settings.save': 'Save',
   'settings.addFolder': 'Add folder',
   'settings.removeFolder': 'Remove folder',
-  'settings.browseFolder': 'Browse folder',
   'settings.theme': 'Theme',
   'settings.themeSystem': 'Follow system',
   'settings.themeLight': 'Light',
@@ -63,6 +62,7 @@ const common = {
   'player.playMode.shuffle': 'Shuffle',
   'status.loading': 'Loading...',
   'status.ready': 'Ready',
+  'status.scanning': 'Scanning... {count} tracks found',
   'status.noFiles': 'No audio files found.',
   'status.failedLoad': 'Failed to load music directory.',
   'status.failedRefresh': 'Failed to refresh.',
@@ -81,6 +81,7 @@ const common = {
   'track.favorite': 'Add to favorites',
   'track.unfavorite': 'Remove from favorites',
   'track.removeFromPlaylist': 'Remove from playlist',
+  'track.noMatches': 'No tracks match the filters.',
 } as const;
 
 export default common;

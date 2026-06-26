@@ -6,6 +6,12 @@ export type MusicFile = {
   album: string;
 };
 
+export type LibraryScanSnapshot = {
+  files: MusicFile[];
+  done: boolean;
+  error?: string;
+};
+
 export type Playlist = {
   name: string;
   tracks: string[];

@@ -173,4 +173,43 @@
     margin-top: 0;
     transform: translateX(5px);
   }
+
+  .dropdown-scroll-label {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .dropdown-scroll-label-text {
+    display: inline-block;
+    min-width: max-content;
+    transform: translateX(0);
+  }
+
+  .dropdown-scroll-label:not(.dropdown-scroll-label-static):hover .dropdown-scroll-label-text,
+  [data-highlighted]
+    .dropdown-scroll-label:not(.dropdown-scroll-label-static)
+    .dropdown-scroll-label-text {
+    animation: dropdown-label-scroll var(--dropdown-scroll-duration, 8s) ease-in-out 0.25s infinite
+      alternate;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dropdown-scroll-label:not(.dropdown-scroll-label-static):hover .dropdown-scroll-label-text,
+    [data-highlighted]
+      .dropdown-scroll-label:not(.dropdown-scroll-label-static)
+      .dropdown-scroll-label-text {
+      animation: none;
+    }
+  }
+}
+
+@keyframes dropdown-label-scroll {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(calc(-1 * var(--dropdown-scroll-distance, 0px)));
+  }
 }

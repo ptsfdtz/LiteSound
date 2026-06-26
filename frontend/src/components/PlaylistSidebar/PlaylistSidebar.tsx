@@ -17,7 +17,6 @@ type PlaylistSidebarProps = {
   onDeletePlaylist: (name: string) => void;
   onAddTracks: (playlistName: string, trackPaths: string[]) => void;
   files: MusicFile[];
-  status: string;
   totalTracks: number;
 };
 
@@ -30,7 +29,6 @@ export function PlaylistSidebar(props: PlaylistSidebarProps) {
     onDeletePlaylist,
     onAddTracks,
     files,
-    status,
     totalTracks,
   } = props;
   const { t } = useI18n();
@@ -165,7 +163,7 @@ export function PlaylistSidebar(props: PlaylistSidebarProps) {
   };
 
   return (
-    <aside className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3">
+    <aside className="flex min-w-0 flex-col gap-3 overflow-hidden rounded-2xl border border-border bg-card p-3">
       <div className="flex items-center justify-between gap-2">
         <div className="ml-2 text-base font-semibold">{t('playlist.title')}</div>
         <Button
@@ -183,10 +181,10 @@ export function PlaylistSidebar(props: PlaylistSidebarProps) {
           <FaPlus />
         </Button>
       </div>
-      <div className="flex max-h-[400px] flex-col gap-2 overflow-auto px-1 py-2">
+      <div className="flex max-h-[400px] min-w-0 flex-col gap-2 overflow-y-auto overflow-x-hidden px-1 py-2">
         <div
           className={cn(
-            'flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-transparent px-2.5 py-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+            'flex min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border border-transparent px-2.5 py-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
             !activePlaylist && 'border-primary bg-secondary',
           )}
           onClick={() => onSelectPlaylist(undefined)}
@@ -199,8 +197,8 @@ export function PlaylistSidebar(props: PlaylistSidebarProps) {
             }
           }}
         >
-          <span>{t('playlist.allTracks')}</span>
-          <span className="text-xs text-muted-foreground">{totalTracks}</span>
+          <span className="min-w-0 truncate">{t('playlist.allTracks')}</span>
+          <span className="shrink-0 text-xs text-muted-foreground">{totalTracks}</span>
         </div>
         {playlists.map((playlist) => {
           const playlistLabel = getPlaylistLabel(playlist);
@@ -210,7 +208,7 @@ export function PlaylistSidebar(props: PlaylistSidebarProps) {
             <div
               key={playlist.name}
               className={cn(
-                'group flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-transparent px-2.5 py-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                'group flex min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border border-transparent px-2.5 py-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                 activePlaylist?.name === playlist.name && 'border-primary bg-secondary',
               )}
               onClick={() => onSelectPlaylist(playlist)}
@@ -223,8 +221,8 @@ export function PlaylistSidebar(props: PlaylistSidebarProps) {
                 }
               }}
             >
-              <span className="truncate">{playlistLabel}</span>
-              <span className="flex items-center gap-1.5">
+              <span className="min-w-0 flex-1 truncate">{playlistLabel}</span>
+              <span className="flex shrink-0 items-center gap-1.5">
                 <Button
                   variant="ghost"
                   size="icon"
@@ -264,14 +262,14 @@ export function PlaylistSidebar(props: PlaylistSidebarProps) {
       </div>
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-[600px] rounded-2xl border border-border bg-card p-4 shadow-[0_20px_40px_var(--panel-glow)]">
+        <DialogContent className="w-[min(600px,calc(100vw-32px))] max-w-[calc(100vw-32px)] rounded-2xl border border-border bg-card p-4 shadow-[0_20px_40px_var(--panel-glow)]">
           <DialogHeader>
             <DialogTitle>{mode === 'edit' ? t('playlist.edit') : t('playlist.addTo')}</DialogTitle>
           </DialogHeader>
-          <div className="flex flex-col gap-3">
+          <div className="flex min-w-0 flex-col gap-3">
             {mode === 'create' && (
-              <div className="flex flex-col gap-2">
-                <div className="flex flex-wrap items-center gap-2">
+              <div className="flex min-w-0 flex-col gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <Input
                     className="min-w-[220px] flex-1"
                     placeholder={t('playlist.newNamePlaceholder')}
@@ -280,7 +278,7 @@ export function PlaylistSidebar(props: PlaylistSidebarProps) {
                   />
                   <Button
                     variant="secondary"
-                    className="h-10 rounded-[10px]"
+                    className="h-10 shrink-0 rounded-[10px]"
                     onClick={handleCreate}
                   >
                     {t('playlist.create')}
@@ -298,12 +296,12 @@ export function PlaylistSidebar(props: PlaylistSidebarProps) {
                       ? t('playlist.label', { name: getPlaylistLabel(selectedPlaylist) })
                       : t('playlist.selectPlaylist')
                   }
-                  className="min-w-[220px]"
+                  className="w-full min-w-0"
                 />
               </div>
             )}
             {mode === 'edit' && (
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <Dropdown
                   value={composerFilter}
                   onChange={setComposerFilter}
@@ -333,15 +331,18 @@ export function PlaylistSidebar(props: PlaylistSidebarProps) {
               </div>
             )}
 
-            <div className="flex h-[240px] flex-col gap-2 overflow-auto rounded-lg border border-border bg-card p-2">
+            <div className="flex h-[240px] min-w-0 flex-col gap-2 overflow-y-auto overflow-x-hidden rounded-lg border border-border bg-card p-2">
               {filteredFiles.map((file) => {
                 const alreadyInPlaylist = Boolean(selectedPlaylist?.tracks.includes(file.path));
                 const isChecked = selectedTracks[file.path] ?? alreadyInPlaylist;
                 return (
-                  <div key={file.path} className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm">{file.name}</span>
+                  <div
+                    key={file.path}
+                    className="flex min-w-0 w-full items-center justify-between gap-2"
+                  >
+                    <span className="min-w-0 flex-1 truncate text-sm">{file.name}</span>
                     <Checkbox
-                      className="h-5 w-5"
+                      className="h-5 w-5 shrink-0"
                       checked={isChecked}
                       onCheckedChange={() => toggleTrack(file.path, alreadyInPlaylist)}
                     />
@@ -349,7 +350,6 @@ export function PlaylistSidebar(props: PlaylistSidebarProps) {
                 );
               })}
             </div>
-            {status && <div className="text-sm text-muted-foreground">{status}</div>}
             <div className="flex justify-end gap-2">
               <Button variant="secondary" onClick={() => setIsOpen(false)}>
                 {t('playlist.cancel')}

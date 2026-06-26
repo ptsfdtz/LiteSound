@@ -18,6 +18,10 @@ export function GetActivePlaylist() {
   return window['go']['app']['App']['GetActivePlaylist']();
 }
 
+export function GetCachedMusicFiles() {
+  return window['go']['app']['App']['GetCachedMusicFiles']();
+}
+
 export function GetFilters() {
   return window['go']['app']['App']['GetFilters']();
 }
@@ -64,6 +68,10 @@ export function PickMusicDir(arg1) {
 
 export function ReadMusicFile(arg1) {
   return window['go']['app']['App']['ReadMusicFile'](arg1);
+}
+
+export function RefreshMusicFiles() {
+  return window['go']['app']['App']['RefreshMusicFiles']();
 }
 
 export function RemoveFromPlaylist(arg1, arg2) {
