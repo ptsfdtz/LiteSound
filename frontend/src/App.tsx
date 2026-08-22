@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { FiltersBar, HeaderBar, PlayerBar, PlaylistSidebar, TrackList } from '@/components';
+import type { TrackListHandle } from '@/components/TrackList/TrackList';
 import { useMusicLibrary } from '@/hooks/useMusicLibrary';
 import { usePlaylists } from '@/hooks/usePlaylists';
 import { usePlayer } from '@/hooks/usePlayer';
@@ -63,6 +64,7 @@ function App() {
   });
 
   const hasRestoredRef = useRef(false);
+  const trackListRef = useRef<TrackListHandle>(null);
 
   useEffect(() => {
     if (hasRestoredRef.current || !lastPlayedPath || !files.length) {
@@ -108,6 +110,7 @@ function App() {
           totalTracks={files.length}
         />
         <TrackList
+          ref={trackListRef}
           files={visibleFiles}
           active={player.active}
           status={status}
@@ -124,6 +127,7 @@ function App() {
         duration={player.duration}
         position={player.position}
         hasTracks={visibleFiles.length > 0}
+        canLocateActive={visibleFiles.some((file) => file.path === player.active?.path)}
         volume={player.volume}
         playMode={player.playMode}
         playModeLabel={player.playModeLabel}
@@ -135,6 +139,7 @@ function App() {
         onVolumeChange={player.setSystemVolume}
         onToggleMute={player.toggleMute}
         onCyclePlayMode={player.cyclePlayMode}
+        onLocateActive={() => trackListRef.current?.locateActiveTrack()}
       />
       <Toaster position="top-center" />
     </div>

@@ -18,6 +18,7 @@ import { useI18n } from '@/locales';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
+import { LocateFixed } from 'lucide-react';
 
 type PlayerBarProps = {
   active?: MusicFile;
@@ -25,6 +26,7 @@ type PlayerBarProps = {
   duration: number;
   position: number;
   hasTracks: boolean;
+  canLocateActive: boolean;
   volume: number;
   playMode: PlayMode;
   playModeLabel: string;
@@ -36,6 +38,7 @@ type PlayerBarProps = {
   onVolumeChange: (value: number) => void;
   onToggleMute: () => void;
   onCyclePlayMode: () => void;
+  onLocateActive: () => void;
 };
 
 function getPlayModeIcon(playMode: PlayMode) {
@@ -51,6 +54,7 @@ export function PlayerBar(props: PlayerBarProps) {
     duration,
     position,
     hasTracks,
+    canLocateActive,
     volume,
     playMode,
     playModeLabel,
@@ -62,6 +66,7 @@ export function PlayerBar(props: PlayerBarProps) {
     onVolumeChange,
     onToggleMute,
     onCyclePlayMode,
+    onLocateActive,
   } = props;
   const { t } = useI18n();
 
@@ -132,6 +137,17 @@ export function PlayerBar(props: PlayerBarProps) {
             aria-label={t('player.next')}
           >
             <FaStepForward />
+          </Button>
+          <Button
+            variant="secondary"
+            size="icon"
+            className="h-10 w-10 rounded-[10px]"
+            onClick={onLocateActive}
+            disabled={!canLocateActive}
+            aria-label={t('player.locateActive')}
+            title={t('player.locateActive')}
+          >
+            <LocateFixed className="h-4 w-4" />
           </Button>
           <input
             className={cn('player-progress h-1.5 min-w-[180px] flex-1 cursor-pointer')}

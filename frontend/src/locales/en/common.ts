@@ -57,6 +57,7 @@ const common = {
   'player.pause': 'Pause',
   'player.mute': 'Mute',
   'player.unmute': 'Unmute',
+  'player.locateActive': 'Locate playing track',
   'player.playMode.order': 'Play in order',
   'player.playMode.repeat': 'Repeat one',
   'player.playMode.shuffle': 'Shuffle',

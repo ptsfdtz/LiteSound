@@ -57,6 +57,7 @@ const common = {
   'player.pause': '暂停',
   'player.mute': '静音',
   'player.unmute': '取消静音',
+  'player.locateActive': '定位到正在播放的音乐',
   'player.playMode.order': '顺序播放',
   'player.playMode.repeat': '单曲循环',
   'player.playMode.shuffle': '随机播放',

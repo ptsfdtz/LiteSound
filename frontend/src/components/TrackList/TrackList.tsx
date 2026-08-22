@@ -1,5 +1,5 @@
 import { FaHeart, FaRegHeart, FaTimes } from 'react-icons/fa';
-import { useMemo } from 'react';
+import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react';
 import type { MusicFile } from '@/types/media';
 import { useI18n } from '@/locales';
 import { Button } from '@/components/ui/button';
@@ -16,95 +16,120 @@ type TrackListProps = {
   onSelect: (file?: MusicFile) => void;
 };
 
-export function TrackList(props: TrackListProps) {
-  const {
-    files,
-    active,
-    status,
-    favoritePaths,
-    playlistName,
-    onToggleFavorite,
-    onRemoveFromPlaylist,
-    onSelect,
-  } = props;
-  const { t } = useI18n();
-  const favoriteSet = useMemo(() => new Set(favoritePaths), [favoritePaths]);
-  const favoritesKey = '__favorites__';
-  const showRemove = Boolean(playlistName && playlistName !== favoritesKey);
+export type TrackListHandle = {
+  locateActiveTrack: () => void;
+};
 
-  return (
-    <aside className="flex max-h-[calc(100vh-180px)] min-w-0 flex-col gap-2 overflow-y-auto overflow-x-hidden rounded-2xl border border-border bg-card p-4 shadow-[0_16px_32px_var(--panel-glow)] max-[900px]:max-h-none">
-      {status && <div className="px-3 pb-1 text-xs text-muted-foreground">{status}</div>}
-      <div role="listbox" className="flex min-w-0 flex-col gap-2">
-        {files.map((file) => {
-          const isFavorite = favoriteSet.has(file.path);
-          const isActive = active?.path === file.path;
-          return (
-            <div
-              key={file.path}
-              role="option"
-              aria-selected={isActive}
-              tabIndex={0}
-              className={cn(
-                'group flex w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border border-transparent px-3 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-                isActive ? 'border-primary bg-secondary' : 'hover:border-border hover:bg-secondary',
-              )}
-              onClick={() => onSelect(file)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault();
-                  onSelect(file);
-                }
-              }}
-            >
-              <span className="min-w-0 flex-1 truncate text-sm leading-snug">{file.name}</span>
-              <span className="flex shrink-0 items-center gap-2">
-                {showRemove && (
+export const TrackList = forwardRef<TrackListHandle, TrackListProps>(
+  function TrackList(props, ref) {
+    const {
+      files,
+      active,
+      status,
+      favoritePaths,
+      playlistName,
+      onToggleFavorite,
+      onRemoveFromPlaylist,
+      onSelect,
+    } = props;
+    const { t } = useI18n();
+    const favoriteSet = useMemo(() => new Set(favoritePaths), [favoritePaths]);
+    const activeTrackRef = useRef<HTMLDivElement>(null);
+    const favoritesKey = '__favorites__';
+    const showRemove = Boolean(playlistName && playlistName !== favoritesKey);
+
+    useImperativeHandle(
+      ref,
+      () => ({
+        locateActiveTrack: () => {
+          activeTrackRef.current?.scrollIntoView({
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+              ? 'auto'
+              : 'smooth',
+            block: 'center',
+          });
+        },
+      }),
+      [],
+    );
+
+    return (
+      <aside className="flex max-h-[calc(100vh-180px)] min-w-0 flex-col gap-2 overflow-y-auto overflow-x-hidden rounded-2xl border border-border bg-card p-4 shadow-[0_16px_32px_var(--panel-glow)] max-[900px]:max-h-none">
+        {status && <div className="px-3 pb-1 text-xs text-muted-foreground">{status}</div>}
+        <div role="listbox" className="flex min-w-0 flex-col gap-2">
+          {files.map((file) => {
+            const isFavorite = favoriteSet.has(file.path);
+            const isActive = active?.path === file.path;
+            return (
+              <div
+                key={file.path}
+                ref={isActive ? activeTrackRef : undefined}
+                role="option"
+                aria-selected={isActive}
+                tabIndex={0}
+                className={cn(
+                  'group flex w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border border-transparent px-3 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                  isActive
+                    ? 'border-primary bg-secondary'
+                    : 'hover:border-border hover:bg-secondary',
+                )}
+                onClick={() => onSelect(file)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    onSelect(file);
+                  }
+                }}
+              >
+                <span className="min-w-0 flex-1 truncate text-sm leading-snug">{file.name}</span>
+                <span className="flex shrink-0 items-center gap-2">
+                  {showRemove && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 rounded-md opacity-0 transition-opacity pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        onRemoveFromPlaylist(playlistName || '', file.path);
+                      }}
+                      aria-label={t('track.removeFromPlaylist')}
+                    >
+                      <FaTimes className="h-3 w-3" />
+                    </Button>
+                  )}
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7 rounded-md opacity-0 transition-opacity pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100"
+                    className={cn(
+                      'h-7 w-7 rounded-md opacity-0 transition-opacity pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100',
+                      isFavorite && 'text-primary',
+                    )}
                     onClick={(event) => {
                       event.preventDefault();
                       event.stopPropagation();
-                      onRemoveFromPlaylist(playlistName || '', file.path);
+                      onToggleFavorite(file.path);
                     }}
-                    aria-label={t('track.removeFromPlaylist')}
+                    aria-label={isFavorite ? t('track.unfavorite') : t('track.favorite')}
                   >
-                    <FaTimes className="h-3 w-3" />
+                    {isFavorite ? (
+                      <FaHeart className="h-3 w-3" />
+                    ) : (
+                      <FaRegHeart className="h-3 w-3" />
+                    )}
                   </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className={cn(
-                    'h-7 w-7 rounded-md opacity-0 transition-opacity pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100',
-                    isFavorite && 'text-primary',
-                  )}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    onToggleFavorite(file.path);
-                  }}
-                  aria-label={isFavorite ? t('track.unfavorite') : t('track.favorite')}
-                >
-                  {isFavorite ? (
-                    <FaHeart className="h-3 w-3" />
-                  ) : (
-                    <FaRegHeart className="h-3 w-3" />
-                  )}
-                </Button>
-                <span className="text-xs text-muted-foreground">
-                  {isActive ? t('track.playing') : file.ext}
+                  <span className="text-xs text-muted-foreground">
+                    {isActive ? t('track.playing') : file.ext}
+                  </span>
                 </span>
-              </span>
-            </div>
-          );
-        })}
-        {!files.length && (
-          <div className="px-3 py-2 text-sm text-muted-foreground">{t('track.noMatches')}</div>
-        )}
-      </div>
-    </aside>
-  );
-}
+              </div>
+            );
+          })}
+          {!files.length && (
+            <div className="px-3 py-2 text-sm text-muted-foreground">{t('track.noMatches')}</div>
+          )}
+        </div>
+      </aside>
+    );
+  },
+);
