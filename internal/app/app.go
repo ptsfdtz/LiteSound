@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 
 	"LiteSound/internal/library"
@@ -25,6 +26,8 @@ type App struct {
 	tray          *system.Tray
 	version       string
 	updater       *update.Service
+	playbackMu    sync.Mutex
+	lastNotified  string
 }
 
 // NewApp creates a new App application struct
@@ -51,6 +54,14 @@ func Shutdown(a *App, ctx context.Context) {
 		return
 	}
 	a.shutdown(ctx)
+}
+
+func DomReady(a *App, ctx context.Context) {
+	if a == nil {
+		return
+	}
+	a.ctx = ctx
+	a.restoreWindowState()
 }
 
 func BringToFront(a *App) {
@@ -85,6 +96,7 @@ func (a *App) GetStreamBaseURL() string {
 }
 
 func (a *App) shutdown(ctx context.Context) {
+	_ = a.SaveWindowState()
 	system.StopHotkeys()
 	if a.streamServer == nil {
 		return

@@ -16,16 +16,22 @@ const (
 	hotkeyPlayPause = 1
 	hotkeyNext      = 2
 	hotkeyPrev      = 3
+	hotkeyMediaPlay = 4
+	hotkeyMediaNext = 5
+	hotkeyMediaPrev = 6
 )
 
 const (
-	modAlt     = 0x0001
-	modControl = 0x0002
-	vkSpace    = 0x20
-	vkLeft     = 0x25
-	vkRight    = 0x27
-	wmHotkey   = 0x0312
-	wmQuit     = 0x0012
+	modAlt           = 0x0001
+	modControl       = 0x0002
+	vkSpace          = 0x20
+	vkLeft           = 0x25
+	vkRight          = 0x27
+	vkMediaNext      = 0xB0
+	vkMediaPrev      = 0xB1
+	vkMediaPlayPause = 0xB3
+	wmHotkey         = 0x0312
+	wmQuit           = 0x0012
 )
 
 var (
@@ -89,31 +95,34 @@ func runHotkeys(ctx context.Context) {
 			wailsruntime.EventsEmit(ctx, "hotkey:next")
 		case hotkeyPrev:
 			wailsruntime.EventsEmit(ctx, "hotkey:prev")
+		case hotkeyMediaPlay:
+			wailsruntime.EventsEmit(ctx, "hotkey:playpause")
+		case hotkeyMediaNext:
+			wailsruntime.EventsEmit(ctx, "hotkey:next")
+		case hotkeyMediaPrev:
+			wailsruntime.EventsEmit(ctx, "hotkey:prev")
 		}
 	}
 }
 
 func registerHotkeys() bool {
 	mod := uint(modControl | modAlt)
-	if !registerHotKey(hotkeyPlayPause, mod, vkSpace) {
-		return false
-	}
-	if !registerHotKey(hotkeyNext, mod, vkRight) {
-		unregisterHotKey(hotkeyPlayPause)
-		return false
-	}
-	if !registerHotKey(hotkeyPrev, mod, vkLeft) {
-		unregisterHotKey(hotkeyPlayPause)
-		unregisterHotKey(hotkeyNext)
-		return false
-	}
-	return true
+	registered := registerHotKey(hotkeyPlayPause, mod, vkSpace)
+	registered = registerHotKey(hotkeyNext, mod, vkRight) || registered
+	registered = registerHotKey(hotkeyPrev, mod, vkLeft) || registered
+	registered = registerHotKey(hotkeyMediaPlay, 0, vkMediaPlayPause) || registered
+	registered = registerHotKey(hotkeyMediaNext, 0, vkMediaNext) || registered
+	registered = registerHotKey(hotkeyMediaPrev, 0, vkMediaPrev) || registered
+	return registered
 }
 
 func unregisterHotkeys() {
 	unregisterHotKey(hotkeyPlayPause)
 	unregisterHotKey(hotkeyNext)
 	unregisterHotKey(hotkeyPrev)
+	unregisterHotKey(hotkeyMediaPlay)
+	unregisterHotKey(hotkeyMediaNext)
+	unregisterHotKey(hotkeyMediaPrev)
 }
 
 func registerHotKey(id int, mod uint, vk uint) bool {

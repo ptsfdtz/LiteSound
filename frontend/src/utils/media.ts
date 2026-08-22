@@ -50,3 +50,11 @@ export function findTrackByPath(files: MusicFile[], path?: string): MusicFile | 
   if (!path) return undefined;
   return files.find((file) => file.path === path);
 }
+
+export function displayTrackName(file: MusicFile): string {
+  const extension = file.ext?.trim();
+  if (!extension || !file.name.toLowerCase().endsWith(extension.toLowerCase())) {
+    return file.name;
+  }
+  return file.name.slice(0, -extension.length);
+}

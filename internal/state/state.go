@@ -21,20 +21,41 @@ type Playlist struct {
 }
 
 type State struct {
-	LastPlayedPath string     `json:"lastPlayedPath"`
-	LastPlayedAt   int64      `json:"lastPlayedAt"`
-	ComposerFilter string     `json:"composerFilter"`
-	AlbumFilter    string     `json:"albumFilter"`
-	Theme          string     `json:"theme"`
-	MusicDir       string     `json:"musicDir"`
-	MusicDirs      []string   `json:"musicDirs"`
-	Playlists      []Playlist `json:"playlists"`
-	ActivePlaylist string     `json:"activePlaylist"`
+	LastPlayedPath string      `json:"lastPlayedPath"`
+	LastPlayedAt   int64       `json:"lastPlayedAt"`
+	LastPosition   float64     `json:"lastPosition"`
+	PlayerVolume   *int        `json:"playerVolume,omitempty"`
+	PlayMode       string      `json:"playMode"`
+	ComposerFilter string      `json:"composerFilter"`
+	AlbumFilter    string      `json:"albumFilter"`
+	SearchQuery    string      `json:"searchQuery"`
+	Notifications  bool        `json:"notifications"`
+	Theme          string      `json:"theme"`
+	MusicDir       string      `json:"musicDir"`
+	MusicDirs      []string    `json:"musicDirs"`
+	Playlists      []Playlist  `json:"playlists"`
+	ActivePlaylist string      `json:"activePlaylist"`
+	PlaybackQueue  []string    `json:"playbackQueue"`
+	Window         WindowState `json:"window"`
 }
 
 type LastPlayedRecord struct {
-	Path     string `json:"path"`
-	PlayedAt int64  `json:"playedAt"`
+	Path     string  `json:"path"`
+	PlayedAt int64   `json:"playedAt"`
+	Position float64 `json:"position"`
+}
+
+type PlayerPreferences struct {
+	Volume   int    `json:"volume"`
+	PlayMode string `json:"playMode"`
+}
+
+type WindowState struct {
+	X         int  `json:"x"`
+	Y         int  `json:"y"`
+	Width     int  `json:"width"`
+	Height    int  `json:"height"`
+	Maximized bool `json:"maximized"`
 }
 
 type Store struct {
@@ -128,6 +149,9 @@ func (s *Store) loadFromDisk() (State, error) {
 	ensureFavoritesPlaylist(&state)
 	if state.MusicDirs == nil {
 		state.MusicDirs = []string{}
+	}
+	if state.PlaybackQueue == nil {
+		state.PlaybackQueue = []string{}
 	}
 	if len(state.MusicDirs) == 0 && strings.TrimSpace(state.MusicDir) != "" {
 		state.MusicDirs = []string{state.MusicDir}
@@ -268,18 +292,32 @@ func (s *Store) SetMusicDirs(paths []string) ([]string, error) {
 	return cleaned, nil
 }
 
-func (s *Store) GetFilters() (string, string, error) {
+func (s *Store) GetFilters() (string, string, string, error) {
 	state, err := s.Load()
 	if err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
-	return state.ComposerFilter, state.AlbumFilter, nil
+	return state.ComposerFilter, state.AlbumFilter, state.SearchQuery, nil
 }
 
-func (s *Store) SetFilters(composer string, album string) error {
+func (s *Store) SetFilters(composer string, album string, query string) error {
 	_, err := s.Update(func(state *State) error {
 		state.ComposerFilter = composer
 		state.AlbumFilter = album
+		state.SearchQuery = query
+		return nil
+	})
+	return err
+}
+
+func (s *Store) GetPlaybackNotifications() (bool, error) {
+	state, err := s.Load()
+	return state.Notifications, err
+}
+
+func (s *Store) SetPlaybackNotifications(enabled bool) error {
+	_, err := s.Update(func(state *State) error {
+		state.Notifications = enabled
 		return nil
 	})
 	return err
@@ -307,6 +345,7 @@ func (s *Store) GetLastPlayedRecord() (LastPlayedRecord, error) {
 	return LastPlayedRecord{
 		Path:     state.LastPlayedPath,
 		PlayedAt: state.LastPlayedAt,
+		Position: state.LastPosition,
 	}, nil
 }
 
@@ -329,11 +368,139 @@ func (s *Store) SetLastPlayed(path string) error {
 		return errors.New("file not in music directory")
 	}
 	_, err = s.Update(func(state *State) error {
+		if !strings.EqualFold(state.LastPlayedPath, absFile) {
+			state.LastPosition = 0
+		}
 		state.LastPlayedPath = absFile
 		state.LastPlayedAt = time.Now().UnixMilli()
 		return nil
 	})
 	return err
+}
+
+func (s *Store) SetPlaybackPosition(path string, position float64) error {
+	if strings.TrimSpace(path) == "" {
+		return errors.New("path is required")
+	}
+	if position < 0 {
+		position = 0
+	}
+	_, err := s.Update(func(state *State) error {
+		if !strings.EqualFold(state.LastPlayedPath, path) {
+			return nil
+		}
+		state.LastPosition = position
+		return nil
+	})
+	return err
+}
+
+func (s *Store) GetPlayerPreferences() (PlayerPreferences, error) {
+	state, err := s.Load()
+	if err != nil {
+		return PlayerPreferences{Volume: 100, PlayMode: "order"}, err
+	}
+	volume := 100
+	if state.PlayerVolume != nil {
+		volume = *state.PlayerVolume
+	}
+	if volume < 0 {
+		volume = 0
+	}
+	if volume > 100 {
+		volume = 100
+	}
+	playMode := normalizePlayMode(state.PlayMode)
+	return PlayerPreferences{Volume: volume, PlayMode: playMode}, nil
+}
+
+func (s *Store) SetPlayerPreferences(volume int, playMode string) (PlayerPreferences, error) {
+	if volume < 0 {
+		volume = 0
+	}
+	if volume > 100 {
+		volume = 100
+	}
+	playMode = normalizePlayMode(playMode)
+	_, err := s.Update(func(state *State) error {
+		state.PlayerVolume = &volume
+		state.PlayMode = playMode
+		return nil
+	})
+	if err != nil {
+		return PlayerPreferences{}, err
+	}
+	return PlayerPreferences{Volume: volume, PlayMode: playMode}, nil
+}
+
+func (s *Store) GetPlaybackQueue() ([]string, error) {
+	state, err := s.Load()
+	if err != nil {
+		return nil, err
+	}
+	if state.PlaybackQueue == nil {
+		return []string{}, nil
+	}
+	return state.PlaybackQueue, nil
+}
+
+func (s *Store) SetPlaybackQueue(paths []string) ([]string, error) {
+	dirs, err := s.ResolveMusicDirs()
+	if err != nil {
+		return nil, err
+	}
+	cleaned := make([]string, 0, len(paths))
+	for _, path := range paths {
+		if !media.IsAllowedAudio(path) {
+			continue
+		}
+		abs, resolveErr := media.ResolveExistingPath(path)
+		if resolveErr != nil || !media.IsPathWithinAnyDir(dirs, abs) {
+			continue
+		}
+		cleaned = append(cleaned, abs)
+	}
+	_, err = s.Update(func(state *State) error {
+		state.PlaybackQueue = cleaned
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return cleaned, nil
+}
+
+func (s *Store) GetWindowState() (WindowState, error) {
+	state, err := s.Load()
+	if err != nil {
+		return WindowState{}, err
+	}
+	return state.Window, nil
+}
+
+func (s *Store) SetWindowState(window WindowState) error {
+	if window.Width < 904 {
+		window.Width = 904
+	}
+	if window.Height < 500 {
+		window.Height = 500
+	}
+	_, err := s.Update(func(state *State) error {
+		state.Window = window
+		return nil
+	})
+	return err
+}
+
+func normalizePlayMode(playMode string) string {
+	switch strings.ToLower(strings.TrimSpace(playMode)) {
+	case "repeat":
+		return "repeat"
+	case "shuffle":
+		return "shuffle"
+	default:
+		return "order"
+	}
 }
 
 func (s *Store) GetActivePlaylist() (string, error) {

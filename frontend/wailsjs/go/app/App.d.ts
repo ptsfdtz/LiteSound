@@ -19,15 +19,21 @@ export function GetLastPlayed():Promise<string>;
 
 export function GetLastPlayedRecord():Promise<state.LastPlayedRecord>;
 
+export function GetLaunchAtStartup():Promise<boolean>;
+
 export function GetMusicDir():Promise<string>;
 
 export function GetMusicDirs():Promise<Array<string>>;
 
+export function GetPlaybackNotifications():Promise<boolean>;
+
+export function GetPlaybackQueue():Promise<Array<string>>;
+
+export function GetPlayerPreferences():Promise<state.PlayerPreferences>;
+
 export function GetPlaylists():Promise<Array<state.Playlist>>;
 
 export function GetStreamBaseURL():Promise<string>;
-
-export function GetSystemVolume():Promise<number>;
 
 export function GetTheme():Promise<string>;
 
@@ -41,17 +47,27 @@ export function RefreshMusicFiles():Promise<void>;
 
 export function RemoveFromPlaylist(arg1:string,arg2:string):Promise<void>;
 
+export function SaveWindowState():Promise<void>;
+
 export function SetActivePlaylist(arg1:string):Promise<void>;
 
-export function SetFilters(arg1:string,arg2:string):Promise<void>;
+export function SetFilters(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function SetLastPlayed(arg1:string):Promise<void>;
+
+export function SetLaunchAtStartup(arg1:boolean):Promise<boolean>;
 
 export function SetMusicDir(arg1:string):Promise<string>;
 
 export function SetMusicDirs(arg1:Array<string>):Promise<Array<string>>;
 
-export function SetSystemVolume(arg1:number):Promise<number>;
+export function SetPlaybackNotifications(arg1:boolean):Promise<void>;
+
+export function SetPlaybackPosition(arg1:string,arg2:number):Promise<void>;
+
+export function SetPlaybackQueue(arg1:Array<string>):Promise<Array<string>>;
+
+export function SetPlayerPreferences(arg1:number,arg2:string):Promise<state.PlayerPreferences>;
 
 export function SetTheme(arg1:string):Promise<void>;
 

@@ -40,6 +40,9 @@ func main() {
 		OnStartup: func(ctx context.Context) {
 			app.Startup(appInstance, ctx)
 		},
+		OnDomReady: func(ctx context.Context) {
+			app.DomReady(appInstance, ctx)
+		},
 		OnShutdown: func(ctx context.Context) {
 			app.Shutdown(appInstance, ctx)
 		},

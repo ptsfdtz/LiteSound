@@ -5,6 +5,7 @@ import { useMusicLibrary } from '@/hooks/useMusicLibrary';
 import { usePlaylists } from '@/hooks/usePlaylists';
 import { usePlayer } from '@/hooks/usePlayer';
 import { useTheme } from '@/hooks/useTheme';
+import { usePlaybackQueue } from '@/hooks/usePlaybackQueue';
 import { findTrackByPath } from '@/utils/media';
 import { Toaster } from '@/components/ui/sonner';
 
@@ -15,7 +16,8 @@ function App() {
     files,
     filteredFiles,
     status,
-    setStatus,
+    isScanning,
+    hasScanError,
     composerFilter,
     setComposerFilter,
     albumFilter,
@@ -25,6 +27,7 @@ function App() {
     composers,
     albums,
     lastPlayedPath,
+    lastPlayedPosition,
     updateMusicDirs,
     refresh,
   } = useMusicLibrary();
@@ -42,14 +45,22 @@ function App() {
   } = usePlaylists();
 
   const { theme, setTheme } = useTheme();
+  const playbackQueue = usePlaybackQueue(files);
+
+  const filteredPathSet = useMemo(
+    () => new Set(filteredFiles.map((file) => file.path)),
+    [filteredFiles],
+  );
 
   const playlistFiles = useMemo(() => {
     if (!activePlaylist) return null;
     const fileMap = new Map(files.map((file) => [file.path, file]));
     return activePlaylist.tracks
       .map((path) => fileMap.get(path))
-      .filter((file): file is NonNullable<typeof file> => Boolean(file));
-  }, [activePlaylist, files]);
+      .filter((file): file is NonNullable<typeof file> =>
+        Boolean(file && filteredPathSet.has(file.path)),
+      );
+  }, [activePlaylist, files, filteredPathSet]);
 
   const visibleFiles = useMemo(() => {
     if (activePlaylist) {
@@ -60,7 +71,7 @@ function App() {
 
   const player = usePlayer({
     filteredFiles: visibleFiles,
-    onStatusChange: setStatus,
+    takeQueuedNext: playbackQueue.takeNext,
   });
 
   const hasRestoredRef = useRef(false);
@@ -70,12 +81,12 @@ function App() {
     if (hasRestoredRef.current || !lastPlayedPath || !files.length) {
       return;
     }
-    const match = findTrackByPath(visibleFiles, lastPlayedPath);
+    const match = findTrackByPath(files, lastPlayedPath);
     if (match) {
       hasRestoredRef.current = true;
-      void player.selectTrack(match, { autoplay: false });
+      void player.selectTrack(match, { autoplay: false, initialPosition: lastPlayedPosition });
     }
-  }, [visibleFiles, lastPlayedPath]);
+  }, [files, lastPlayedPath, lastPlayedPosition]);
 
   return (
     <div className="fixed inset-0 flex h-full w-full flex-col gap-6 bg-[var(--app-bg)] px-8 pb-[30px] pt-5 max-[900px]:p-6">
@@ -97,6 +108,10 @@ function App() {
         onAlbumChange={setAlbumFilter}
         trackQuery={trackQuery}
         onTrackQueryChange={setTrackQuery}
+        status={status}
+        isScanning={isScanning}
+        hasScanError={hasScanError}
+        trackCount={files.length}
       />
       <div className="grid max-h-[calc(100%-88px)] flex-1 grid-cols-[minmax(240px,320px)_1fr] gap-6 overflow-hidden max-[900px]:grid-cols-1">
         <PlaylistSidebar
@@ -113,12 +128,13 @@ function App() {
           ref={trackListRef}
           files={visibleFiles}
           active={player.active}
-          status={status}
           favoritePaths={favoritePaths}
           playlistName={activePlaylist?.name}
           onToggleFavorite={toggleFavorite}
           onRemoveFromPlaylist={removeTrackFromPlaylist}
           onSelect={player.selectTrack}
+          onPlayNext={playbackQueue.playNext}
+          onAddToQueue={playbackQueue.addToQueue}
         />
       </div>
       <PlayerBar
@@ -131,15 +147,22 @@ function App() {
         volume={player.volume}
         playMode={player.playMode}
         playModeLabel={player.playModeLabel}
+        queue={playbackQueue.queue}
         onTogglePlay={player.togglePlay}
-        onStop={player.stopPlayback}
         onSeek={player.seekTo}
         onPrev={player.goPrev}
         onNext={player.goNext}
-        onVolumeChange={player.setSystemVolume}
+        onVolumeChange={player.setPlayerVolume}
         onToggleMute={player.toggleMute}
         onCyclePlayMode={player.cyclePlayMode}
         onLocateActive={() => trackListRef.current?.locateActiveTrack()}
+        onPlayQueueItem={(index) => {
+          const file = playbackQueue.playAt(index);
+          if (file) void player.selectTrack(file);
+        }}
+        onMoveQueueItem={playbackQueue.move}
+        onRemoveQueueItem={playbackQueue.removeAt}
+        onClearQueue={playbackQueue.clear}
       />
       <Toaster position="top-center" />
     </div>

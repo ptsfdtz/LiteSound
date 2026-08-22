@@ -11,11 +11,14 @@ export function useMusicLibrary() {
   const [musicDirs, setMusicDirs] = useState<string[]>([]);
   const [files, setFiles] = useState<MusicFile[]>([]);
   const [status, setStatus] = useState(t('status.loading'));
+  const [isScanning, setIsScanning] = useState(true);
+  const [hasScanError, setHasScanError] = useState(false);
   const [composerFilter, setComposerFilter] = useState('All');
   const [albumFilter, setAlbumFilter] = useState('All');
   const [trackQuery, setTrackQuery] = useState('');
   const [lastPlayedPath, setLastPlayedPath] = useState('');
   const [lastPlayedAt, setLastPlayedAt] = useState(0);
+  const [lastPlayedPosition, setLastPlayedPosition] = useState(0);
   const filesRef = useRef<MusicFile[]>([]);
 
   const applyFiles = useCallback((list: MusicFile[]) => {
@@ -25,6 +28,8 @@ export function useMusicLibrary() {
 
   const setLibraryStatus = useCallback(
     (list: MusicFile[], scanning = false) => {
+      setIsScanning(scanning);
+      setHasScanError(false);
       if (scanning) {
         setStatus(t('status.scanning', { count: list.length }));
         return;
@@ -40,6 +45,8 @@ export function useMusicLibrary() {
       await api.refreshMusicFiles();
     } catch (err: any) {
       const message = err?.message ?? t('status.failedRefresh');
+      setIsScanning(false);
+      setHasScanError(true);
       setStatus(message);
       toast.error(message);
     }
@@ -52,6 +59,8 @@ export function useMusicLibrary() {
       if (snapshot.error) {
         const message = snapshot.error || t('status.failedRefresh');
         setStatus(message);
+        setIsScanning(false);
+        setHasScanError(true);
         toast.error(message);
         return;
       }
@@ -74,12 +83,16 @@ export function useMusicLibrary() {
         setLibraryStatus(cachedFiles, true);
         setLastPlayedPath(lastPlayed?.path || '');
         setLastPlayedAt(lastPlayed?.playedAt || 0);
-        const [savedComposer, savedAlbum] = filters ?? [];
+        setLastPlayedPosition(lastPlayed?.position || 0);
+        const [savedComposer, savedAlbum, savedQuery] = filters ?? [];
         if (savedComposer) {
           setComposerFilter(savedComposer);
         }
         if (savedAlbum) {
           setAlbumFilter(savedAlbum);
+        }
+        if (savedQuery) {
+          setTrackQuery(savedQuery);
         }
         void startScan();
       })
@@ -87,6 +100,8 @@ export function useMusicLibrary() {
         if (!mounted) return;
         const message = err?.message ?? t('status.failedLoad');
         setStatus(message);
+        setIsScanning(false);
+        setHasScanError(true);
         toast.error(message);
       });
     return () => {
@@ -96,13 +111,18 @@ export function useMusicLibrary() {
   }, [applyFiles, setLibraryStatus, startScan, t]);
 
   useEffect(() => {
-    void api.setFilters(composerFilter, albumFilter);
-  }, [composerFilter, albumFilter]);
+    const timer = window.setTimeout(() => {
+      void api.setFilters(composerFilter, albumFilter, trackQuery);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [composerFilter, albumFilter, trackQuery]);
 
   const refresh = startScan;
 
   const updateMusicDirs = async (paths: string[]) => {
     setStatus(t('status.updatingDir'));
+    setIsScanning(true);
+    setHasScanError(false);
     try {
       const nextDirs = await api.setMusicDirs(paths);
       setMusicDirs(nextDirs);
@@ -112,6 +132,8 @@ export function useMusicLibrary() {
     } catch (err: any) {
       const message = err?.message ?? t('status.failedUpdateDir');
       setStatus(message);
+      setIsScanning(false);
+      setHasScanError(true);
       toast.error(message);
     }
   };
@@ -145,8 +167,11 @@ export function useMusicLibrary() {
       if (albumFilter !== 'All' && album !== albumFilter) {
         return false;
       }
-      if (query && !file.name.toLowerCase().includes(query)) {
-        return false;
+      if (query) {
+        const searchableFields = [file.name, composer, album];
+        if (!searchableFields.some((value) => value.toLowerCase().includes(query))) {
+          return false;
+        }
       }
       return true;
     });
@@ -157,7 +182,8 @@ export function useMusicLibrary() {
     musicDirs,
     files,
     status,
-    setStatus,
+    isScanning,
+    hasScanError,
     composerFilter,
     setComposerFilter,
     albumFilter,
@@ -165,6 +191,7 @@ export function useMusicLibrary() {
     trackQuery,
     setTrackQuery,
     lastPlayedPath,
+    lastPlayedPosition,
     updateMusicDirs,
     refresh,
     composers,

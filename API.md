@@ -21,12 +21,19 @@ This is a developer-facing overview of the Wails APIs exposed by the backend. Th
 ## Playback state
 
 - `GetLastPlayed(): Promise<string>` - Get last played track path.
-- `GetLastPlayedRecord(): Promise<{ path: string; playedAt: number }>` - Get last played track and timestamp.
+- `GetLastPlayedRecord(): Promise<{ path: string; playedAt: number; position: number }>` - Get the last played track, timestamp, and playback position.
 - `SetLastPlayed(path: string): Promise<void>` - Persist last played track path.
+- `SetPlaybackPosition(path: string, position: number): Promise<void>` - Persist playback position for the current track.
+- `GetPlayerPreferences(): Promise<{ volume: number; playMode: string }>` - Get the app volume and playback mode.
+- `SetPlayerPreferences(volume: number, playMode: string): Promise<{ volume: number; playMode: string }>` - Persist app volume and playback mode.
+- `GetPlaybackQueue(): Promise<string[]>` - Get the persisted upcoming track paths.
+- `SetPlaybackQueue(paths: string[]): Promise<string[]>` - Validate and persist the upcoming track paths.
 - `GetActivePlaylist(): Promise<string>` - Get active playlist name.
 - `SetActivePlaylist(name: string): Promise<void>` - Persist active playlist name.
-- `GetFilters(): Promise<string>` - Get saved composer/album filters.
-- `SetFilters(composer: string, album: string): Promise<void>` - Persist filters.
+- `GetFilters(): Promise<[string, string, string]>` - Get saved composer, album, and search filters.
+- `SetFilters(composer: string, album: string, query: string): Promise<void>` - Persist filters.
+- `GetPlaybackNotifications(): Promise<boolean>` - Get the track-change notification preference.
+- `SetPlaybackNotifications(enabled: boolean): Promise<void>` - Enable or disable track-change notifications.
 
 ## Playlists
 
@@ -36,12 +43,18 @@ This is a developer-facing overview of the Wails APIs exposed by the backend. Th
 - `AddToPlaylist(name: string, path: string): Promise<void>` - Add track to playlist.
 - `RemoveFromPlaylist(name: string, path: string): Promise<void>` - Remove track from playlist.
 
-## Theme and volume
+## Theme
 
 - `GetTheme(): Promise<string>` - Get theme mode (`light`, `dark`, `system`).
 - `SetTheme(theme: string): Promise<void>` - Set theme mode.
-- `GetSystemVolume(): Promise<number>` - Get system volume (0-100).
-- `SetSystemVolume(value: number): Promise<number>` - Set system volume.
+
+## Windows integration
+
+- `GetLaunchAtStartup(): Promise<boolean>` - Check whether LiteSound launches for the current Windows user at sign-in.
+- `SetLaunchAtStartup(enabled: boolean): Promise<boolean>` - Enable or disable launch at sign-in.
+- `SaveWindowState(): Promise<void>` - Persist the current window position, size, and maximized state.
+
+LiteSound also registers the standard Play/Pause, Next Track, and Previous Track media keys. The existing `Ctrl+Alt+Space`, `Ctrl+Alt+Right`, and `Ctrl+Alt+Left` shortcuts remain available as fallbacks.
 
 ## Tray
 

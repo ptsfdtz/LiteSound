@@ -28,6 +28,7 @@ import { useI18n } from '@/locales';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 
 type HeaderBarProps = {
@@ -48,6 +49,8 @@ export function HeaderBar(props: HeaderBarProps) {
   const [dirValue, setDirValue] = useState(musicDir);
   const [dirs, setDirs] = useState<string[]>(musicDirs);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [launchAtStartup, setLaunchAtStartup] = useState(false);
+  const [playbackNotifications, setPlaybackNotifications] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -66,6 +69,28 @@ export function HeaderBar(props: HeaderBarProps) {
     void syncState();
     return () => {
       mounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    void Promise.all([api.getLaunchAtStartup(), api.getPlaybackNotifications()]).then(
+      ([startupEnabled, notificationsEnabled]) => {
+        if (!mounted) return;
+        setLaunchAtStartup(startupEnabled);
+        setPlaybackNotifications(notificationsEnabled);
+      },
+    );
+    let resizeTimer: number | undefined;
+    const handleResize = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => void api.saveWindowState(), 400);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => {
+      mounted = false;
+      window.removeEventListener('resize', handleResize);
+      window.clearTimeout(resizeTimer);
     };
   }, []);
 
@@ -94,9 +119,30 @@ export function HeaderBar(props: HeaderBarProps) {
 
   const handleClose = async () => {
     try {
+      await api.saveWindowState();
       await Hide();
     } catch {
       // Ignore errors from window control
+    }
+  };
+
+  const handleLaunchAtStartupChange = async (checked: boolean) => {
+    const previous = launchAtStartup;
+    setLaunchAtStartup(checked);
+    try {
+      setLaunchAtStartup(await api.setLaunchAtStartup(checked));
+    } catch {
+      setLaunchAtStartup(previous);
+    }
+  };
+
+  const handlePlaybackNotificationsChange = async (checked: boolean) => {
+    const previous = playbackNotifications;
+    setPlaybackNotifications(checked);
+    try {
+      await api.setPlaybackNotifications(checked);
+    } catch {
+      setPlaybackNotifications(previous);
     }
   };
 
@@ -226,7 +272,7 @@ export function HeaderBar(props: HeaderBarProps) {
       </div>
 
       <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
-        <DialogContent className="w-[min(560px,calc(100vw-32px))] max-w-[calc(100vw-32px)] rounded-[18px] border border-border bg-card p-5 shadow-[0_20px_40px_var(--panel-glow)]">
+        <DialogContent className="max-h-[calc(100vh-32px)] w-[min(560px,calc(100vw-32px))] max-w-[calc(100vw-32px)] overflow-y-auto rounded-lg border border-border bg-card p-5 shadow-[0_20px_40px_var(--panel-glow)]">
           <DialogHeader>
             <DialogTitle>{t('settings.title')}</DialogTitle>
           </DialogHeader>
@@ -312,6 +358,22 @@ export function HeaderBar(props: HeaderBarProps) {
                 </div>
               </div>
             </div>
+            <label className="flex h-9 cursor-pointer items-center gap-2 text-sm">
+              <Checkbox
+                checked={launchAtStartup}
+                onCheckedChange={(checked) => handleLaunchAtStartupChange(checked === true)}
+                aria-label={t('settings.launchAtStartup')}
+              />
+              <span>{t('settings.launchAtStartup')}</span>
+            </label>
+            <label className="flex h-9 cursor-pointer items-center gap-2 text-sm">
+              <Checkbox
+                checked={playbackNotifications}
+                onCheckedChange={(checked) => handlePlaybackNotificationsChange(checked === true)}
+                aria-label={t('settings.playbackNotifications')}
+              />
+              <span>{t('settings.playbackNotifications')}</span>
+            </label>
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Input
                 className="min-w-[220px] flex-1 max-[420px]:min-w-0"
@@ -341,7 +403,7 @@ export function HeaderBar(props: HeaderBarProps) {
             <div className="flex max-h-40 min-w-0 flex-col gap-2 overflow-y-auto overflow-x-hidden">
               {dirs.map((dir) => (
                 <div key={dir} className="flex min-w-0 items-center justify-between gap-2">
-                  <span className="min-w-0 flex-1 break-all rounded-xl border border-border px-3 py-2 text-xs text-muted-foreground">
+                  <span className="min-w-0 flex-1 break-all rounded-md border border-border px-3 py-2 text-xs text-muted-foreground">
                     {dir}
                   </span>
                   <Button
@@ -360,7 +422,9 @@ export function HeaderBar(props: HeaderBarProps) {
                 <div className="text-xs text-muted-foreground">{t('settings.usingDefault')}</div>
               )}
             </div>
-            <div className="text-xs text-muted-foreground">{t('settings.defaultHint')}</div>
+            <div className="text-xs text-muted-foreground">
+              {t('settings.supportedFormats')}: MP3, FLAC, WAV, OGG, M4A, AAC
+            </div>
             <div className="flex items-center justify-between gap-2">
               <Button
                 variant="secondary"

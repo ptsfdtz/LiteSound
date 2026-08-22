@@ -2,19 +2,20 @@ import { Howl } from 'howler';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/services/api';
 import type { MusicFile, PlayMode } from '@/types/media';
-import { pickRandomIndex } from '@/utils/media';
+import { displayTrackName, pickRandomIndex } from '@/utils/media';
 import { EventsOn } from '../../wailsjs/runtime/runtime';
 import { useI18n } from '@/locales';
 import { toast } from 'sonner';
 
 type UsePlayerOptions = {
   filteredFiles: MusicFile[];
+  takeQueuedNext?: () => MusicFile | undefined;
   onStatusChange?: (status: string) => void;
 };
 
 export function usePlayer(options: UsePlayerOptions) {
   const { t } = useI18n();
-  const { filteredFiles, onStatusChange } = options;
+  const { filteredFiles, takeQueuedNext, onStatusChange } = options;
   const [active, setActive] = useState<MusicFile | undefined>(undefined);
   const [streamBaseURL, setStreamBaseURL] = useState('');
   const [isPlaying, setIsPlaying] = useState(false);
@@ -25,9 +26,19 @@ export function usePlayer(options: UsePlayerOptions) {
   const howlRef = useRef<Howl | null>(null);
   const rafRef = useRef<number | null>(null);
   const lastVolumeRef = useRef(100);
+  const volumeRef = useRef(100);
+  const positionRef = useRef(0);
+  const lastPositionSaveRef = useRef(0);
+  const preferencesReadyRef = useRef(false);
   const playModeRef = useRef<PlayMode>('order');
   const activeRef = useRef<MusicFile | undefined>(undefined);
   const filteredFilesRef = useRef<MusicFile[]>([]);
+  const takeQueuedNextRef = useRef(takeQueuedNext);
+  const mediaActionsRef = useRef({
+    goPrev: () => {},
+    goNext: () => {},
+    seekTo: (_value: number) => {},
+  });
 
   const activeIndex = useMemo(() => {
     if (!active) return -1;
@@ -39,12 +50,20 @@ export function usePlayer(options: UsePlayerOptions) {
   }, [playMode]);
 
   useEffect(() => {
+    positionRef.current = position;
+  }, [position]);
+
+  useEffect(() => {
     activeRef.current = active;
   }, [active]);
 
   useEffect(() => {
     filteredFilesRef.current = filteredFiles;
   }, [filteredFiles]);
+
+  useEffect(() => {
+    takeQueuedNextRef.current = takeQueuedNext;
+  }, [takeQueuedNext]);
 
   useEffect(() => {
     let mounted = true;
@@ -66,23 +85,43 @@ export function usePlayer(options: UsePlayerOptions) {
   useEffect(() => {
     let mounted = true;
     api
-      .getSystemVolume()
-      .then((value) => {
+      .getPlayerPreferences()
+      .then((preferences) => {
         if (!mounted) return;
-        const next = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 100;
+        const next = Number.isFinite(preferences.volume)
+          ? Math.min(100, Math.max(0, preferences.volume))
+          : 100;
+        const nextMode: PlayMode =
+          preferences.playMode === 'repeat' || preferences.playMode === 'shuffle'
+            ? preferences.playMode
+            : 'order';
         setVolume(next);
+        volumeRef.current = next;
         if (next > 0) {
           lastVolumeRef.current = next;
         }
+        setPlayMode(nextMode);
+        playModeRef.current = nextMode;
+        preferencesReadyRef.current = true;
       })
       .catch(() => {
         if (!mounted) return;
         setVolume(100);
+        volumeRef.current = 100;
+        preferencesReadyRef.current = true;
       });
     return () => {
       mounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!preferencesReadyRef.current) return;
+    const timer = setTimeout(() => {
+      void api.setPlayerPreferences(volume, playMode);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [playMode, volume]);
 
   useEffect(() => {
     return () => {
@@ -99,6 +138,11 @@ export function usePlayer(options: UsePlayerOptions) {
       if (!howlRef.current) return;
       const current = Number(howlRef.current.seek() || 0);
       setPosition(current);
+      positionRef.current = current;
+      if (Date.now() - lastPositionSaveRef.current >= 2000 && activeRef.current) {
+        lastPositionSaveRef.current = Date.now();
+        void api.setPlaybackPosition(activeRef.current.path, current);
+      }
       if (howlRef.current.playing()) {
         rafRef.current = requestAnimationFrame(step);
       }
@@ -122,6 +166,11 @@ export function usePlayer(options: UsePlayerOptions) {
       void selectTrack(current);
       return;
     }
+    const queued = takeQueuedNextRef.current?.();
+    if (queued) {
+      void selectTrack(queued);
+      return;
+    }
     const index = current ? files.findIndex((file) => file.path === current.path) : -1;
     if (mode === 'shuffle') {
       void selectTrack(files[pickRandomIndex(index, files.length)]);
@@ -131,15 +180,25 @@ export function usePlayer(options: UsePlayerOptions) {
     void selectTrack(files[nextIndex]);
   };
 
-  const selectTrack = async (file?: MusicFile, options?: { autoplay?: boolean }) => {
+  const selectTrack = async (
+    file?: MusicFile,
+    options?: { autoplay?: boolean; initialPosition?: number },
+  ) => {
     if (!file) {
       setActive(undefined);
       return;
     }
     const shouldAutoplay = options?.autoplay !== false;
+    const initialPosition = Math.max(0, options?.initialPosition ?? 0);
+    if (activeRef.current && howlRef.current) {
+      const previousPosition = Number(howlRef.current.seek() || positionRef.current || 0);
+      void api.setPlaybackPosition(activeRef.current.path, previousPosition);
+    }
     setActive(file);
+    activeRef.current = file;
     onStatusChange?.(t('playerStatus.loadingFile', { name: file.name }));
     setPosition(0);
+    positionRef.current = 0;
     try {
       const baseURL = streamBaseURL || (await api.getStreamBaseURL());
       if (!baseURL) {
@@ -153,11 +212,20 @@ export function usePlayer(options: UsePlayerOptions) {
       if (howlRef.current) {
         howlRef.current.unload();
       }
+      await api.setLastPlayed(file.path);
       const howl = new Howl({
         src: [url.toString()],
         html5: true,
+        volume: volumeRef.current / 100,
         onload: () => {
-          setDuration(howl.duration() || 0);
+          const nextDuration = howl.duration() || 0;
+          setDuration(nextDuration);
+          const restoredPosition = Math.min(initialPosition, Math.max(0, nextDuration - 0.25));
+          if (restoredPosition > 0) {
+            howl.seek(restoredPosition);
+            setPosition(restoredPosition);
+            positionRef.current = restoredPosition;
+          }
         },
         onplay: () => {
           setIsPlaying(true);
@@ -165,6 +233,8 @@ export function usePlayer(options: UsePlayerOptions) {
         },
         onpause: () => {
           setIsPlaying(false);
+          const current = Number(howl.seek() || positionRef.current || 0);
+          void api.setPlaybackPosition(file.path, current);
         },
         onstop: () => {
           setIsPlaying(false);
@@ -173,6 +243,8 @@ export function usePlayer(options: UsePlayerOptions) {
         onend: () => {
           setIsPlaying(false);
           setPosition(0);
+          positionRef.current = 0;
+          void api.setPlaybackPosition(file.path, 0);
           handleTrackEnd();
         },
       });
@@ -184,7 +256,6 @@ export function usePlayer(options: UsePlayerOptions) {
         setIsPlaying(false);
       }
       onStatusChange?.(t('status.ready'));
-      void api.setLastPlayed(file.path);
     } catch (err: any) {
       const message = err?.message ?? t('playerStatus.loadFailed');
       onStatusChange?.(message);
@@ -202,13 +273,6 @@ export function usePlayer(options: UsePlayerOptions) {
     howlRef.current.play();
   };
 
-  const stopPlayback = () => {
-    if (!howlRef.current) return;
-    howlRef.current.stop();
-    setIsPlaying(false);
-    setPosition(0);
-  };
-
   const goPrev = () => {
     if (!filteredFiles.length) return;
     if (playMode === 'shuffle') {
@@ -221,6 +285,11 @@ export function usePlayer(options: UsePlayerOptions) {
   };
 
   const goNext = () => {
+    const queued = takeQueuedNextRef.current?.();
+    if (queued) {
+      void selectTrack(queued);
+      return;
+    }
     if (!filteredFiles.length) return;
     if (playMode === 'shuffle') {
       void selectTrack(filteredFiles[pickRandomIndex(activeIndex, filteredFiles.length)]);
@@ -238,23 +307,28 @@ export function usePlayer(options: UsePlayerOptions) {
     const target = Math.min(Math.max(0, value), safeMax || 0);
     howlRef.current.seek(target);
     setPosition(target);
+    positionRef.current = target;
+    if (activeRef.current) {
+      void api.setPlaybackPosition(activeRef.current.path, target);
+    }
   };
 
-  const setSystemVolume = (value: number) => {
+  const setPlayerVolume = (value: number) => {
     const next = Math.min(100, Math.max(0, Math.round(value)));
     setVolume(next);
+    volumeRef.current = next;
+    howlRef.current?.volume(next / 100);
     if (next > 0) {
       lastVolumeRef.current = next;
     }
-    void api.setSystemVolume(next);
   };
 
   const toggleMute = () => {
     if (volume === 0) {
-      setSystemVolume(lastVolumeRef.current || 50);
+      setPlayerVolume(lastVolumeRef.current || 50);
       return;
     }
-    setSystemVolume(0);
+    setPlayerVolume(0);
   };
 
   const cyclePlayMode = () => {
@@ -270,6 +344,70 @@ export function usePlayer(options: UsePlayerOptions) {
     if (playMode === 'shuffle') return t('player.playMode.shuffle');
     return t('player.playMode.order');
   }, [playMode, t]);
+
+  mediaActionsRef.current = { goPrev, goNext, seekTo };
+
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return;
+    navigator.mediaSession.metadata = active
+      ? new MediaMetadata({
+          title: displayTrackName(active),
+          artist: active.composer?.trim() || undefined,
+          album: active.album?.trim() || undefined,
+        })
+      : null;
+    navigator.mediaSession.playbackState = active ? (isPlaying ? 'playing' : 'paused') : 'none';
+  }, [active, isPlaying]);
+
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return;
+    const setHandler = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
+      try {
+        navigator.mediaSession.setActionHandler(action, handler);
+      } catch {
+        // Older WebView2 versions may not support every action.
+      }
+    };
+    setHandler('play', () => {
+      if (howlRef.current && !howlRef.current.playing()) howlRef.current.play();
+    });
+    setHandler('pause', () => howlRef.current?.pause());
+    setHandler('previoustrack', () => mediaActionsRef.current.goPrev());
+    setHandler('nexttrack', () => mediaActionsRef.current.goNext());
+    setHandler('seekto', (details) => {
+      if (typeof details.seekTime === 'number') mediaActionsRef.current.seekTo(details.seekTime);
+    });
+    setHandler('seekbackward', (details) => {
+      mediaActionsRef.current.seekTo(positionRef.current - (details.seekOffset ?? 10));
+    });
+    setHandler('seekforward', (details) => {
+      mediaActionsRef.current.seekTo(positionRef.current + (details.seekOffset ?? 10));
+    });
+    return () => {
+      [
+        'play',
+        'pause',
+        'previoustrack',
+        'nexttrack',
+        'seekto',
+        'seekbackward',
+        'seekforward',
+      ].forEach((action) => setHandler(action as MediaSessionAction, null));
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!('mediaSession' in navigator) || !active || !duration || position > duration) return;
+    try {
+      navigator.mediaSession.setPositionState({
+        duration,
+        playbackRate: howlRef.current?.rate() || 1,
+        position: Math.min(position, duration),
+      });
+    } catch {
+      // Position state is optional on older WebView2 runtimes.
+    }
+  }, [active, duration, position]);
 
   useEffect(() => {
     const unsubscribePlay = EventsOn('hotkey:playpause', () => {
@@ -316,7 +454,7 @@ export function usePlayer(options: UsePlayerOptions) {
   }, [active, filteredFiles, selectTrack, togglePlay]);
 
   useEffect(() => {
-    const track = active?.name ?? '';
+    const track = active ? displayTrackName(active) : '';
     void api.updateTrayPlayback(track, isPlaying, playMode);
   }, [active, isPlaying, playMode]);
 
@@ -341,11 +479,10 @@ export function usePlayer(options: UsePlayerOptions) {
     playModeLabel,
     selectTrack,
     togglePlay,
-    stopPlayback,
     goPrev,
     goNext,
     seekTo,
-    setSystemVolume,
+    setPlayerVolume,
     toggleMute,
     cyclePlayMode,
   };

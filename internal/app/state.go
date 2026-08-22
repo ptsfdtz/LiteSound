@@ -37,16 +37,65 @@ func (a *App) SetLastPlayed(path string) error {
 	return a.store.SetLastPlayed(path)
 }
 
-func (a *App) GetFilters() (string, string, error) {
+func (a *App) SetPlaybackPosition(path string, position float64) error {
 	if a.store == nil {
-		return "", "", nil
+		return nil
+	}
+	return a.store.SetPlaybackPosition(path, position)
+}
+
+func (a *App) GetPlayerPreferences() (state.PlayerPreferences, error) {
+	if a.store == nil {
+		return state.PlayerPreferences{Volume: 100, PlayMode: "order"}, nil
+	}
+	return a.store.GetPlayerPreferences()
+}
+
+func (a *App) SetPlayerPreferences(volume int, playMode string) (state.PlayerPreferences, error) {
+	if a.store == nil {
+		return state.PlayerPreferences{Volume: volume, PlayMode: playMode}, nil
+	}
+	return a.store.SetPlayerPreferences(volume, playMode)
+}
+
+func (a *App) GetPlaybackQueue() ([]string, error) {
+	if a.store == nil {
+		return []string{}, nil
+	}
+	return a.store.GetPlaybackQueue()
+}
+
+func (a *App) SetPlaybackQueue(paths []string) ([]string, error) {
+	if a.store == nil {
+		return paths, nil
+	}
+	return a.store.SetPlaybackQueue(paths)
+}
+
+func (a *App) GetFilters() (string, string, string, error) {
+	if a.store == nil {
+		return "", "", "", nil
 	}
 	return a.store.GetFilters()
 }
 
-func (a *App) SetFilters(composer string, album string) error {
+func (a *App) SetFilters(composer string, album string, query string) error {
 	if a.store == nil {
 		return nil
 	}
-	return a.store.SetFilters(composer, album)
+	return a.store.SetFilters(composer, album, query)
+}
+
+func (a *App) GetPlaybackNotifications() (bool, error) {
+	if a.store == nil {
+		return false, nil
+	}
+	return a.store.GetPlaybackNotifications()
+}
+
+func (a *App) SetPlaybackNotifications(enabled bool) error {
+	if a.store == nil {
+		return nil
+	}
+	return a.store.SetPlaybackNotifications(enabled)
 }

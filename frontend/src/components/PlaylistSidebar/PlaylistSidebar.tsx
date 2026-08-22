@@ -8,6 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { displayTrackName } from '@/utils/media';
 
 type PlaylistSidebarProps = {
   playlists: Playlist[];
@@ -163,7 +164,7 @@ export function PlaylistSidebar(props: PlaylistSidebarProps) {
   };
 
   return (
-    <aside className="flex min-w-0 flex-col gap-3 overflow-hidden rounded-2xl border border-border bg-card p-3">
+    <aside className="flex min-w-0 flex-col gap-3 overflow-hidden rounded-lg border border-border bg-card p-3">
       <div className="flex items-center justify-between gap-2">
         <div className="ml-2 text-base font-semibold">{t('playlist.title')}</div>
         <Button
@@ -262,7 +263,7 @@ export function PlaylistSidebar(props: PlaylistSidebarProps) {
       </div>
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="w-[min(600px,calc(100vw-32px))] max-w-[calc(100vw-32px)] rounded-2xl border border-border bg-card p-4 shadow-[0_20px_40px_var(--panel-glow)]">
+        <DialogContent className="w-[min(600px,calc(100vw-32px))] max-w-[calc(100vw-32px)] rounded-lg border border-border bg-card p-4 shadow-[0_20px_40px_var(--panel-glow)]">
           <DialogHeader>
             <DialogTitle>{mode === 'edit' ? t('playlist.edit') : t('playlist.addTo')}</DialogTitle>
           </DialogHeader>
@@ -340,7 +341,9 @@ export function PlaylistSidebar(props: PlaylistSidebarProps) {
                     key={file.path}
                     className="flex min-w-0 w-full items-center justify-between gap-2"
                   >
-                    <span className="min-w-0 flex-1 truncate text-sm">{file.name}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm">
+                      {displayTrackName(file)}
+                    </span>
                     <Checkbox
                       className="h-5 w-5 shrink-0"
                       checked={isChecked}
@@ -374,7 +377,7 @@ export function PlaylistSidebar(props: PlaylistSidebarProps) {
           if (!open) setDeleteTarget(null);
         }}
       >
-        <DialogContent className="max-w-[480px] rounded-2xl border border-border bg-card p-4 shadow-[0_20px_40px_var(--panel-glow)]">
+        <DialogContent className="max-w-[480px] rounded-lg border border-border bg-card p-4 shadow-[0_20px_40px_var(--panel-glow)]">
           <DialogHeader>
             <DialogTitle>{t('playlist.delete')}</DialogTitle>
           </DialogHeader>

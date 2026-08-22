@@ -34,6 +34,10 @@ export function GetLastPlayedRecord() {
   return window['go']['app']['App']['GetLastPlayedRecord']();
 }
 
+export function GetLaunchAtStartup() {
+  return window['go']['app']['App']['GetLaunchAtStartup']();
+}
+
 export function GetMusicDir() {
   return window['go']['app']['App']['GetMusicDir']();
 }
@@ -42,16 +46,24 @@ export function GetMusicDirs() {
   return window['go']['app']['App']['GetMusicDirs']();
 }
 
+export function GetPlaybackNotifications() {
+  return window['go']['app']['App']['GetPlaybackNotifications']();
+}
+
+export function GetPlaybackQueue() {
+  return window['go']['app']['App']['GetPlaybackQueue']();
+}
+
+export function GetPlayerPreferences() {
+  return window['go']['app']['App']['GetPlayerPreferences']();
+}
+
 export function GetPlaylists() {
   return window['go']['app']['App']['GetPlaylists']();
 }
 
 export function GetStreamBaseURL() {
   return window['go']['app']['App']['GetStreamBaseURL']();
-}
-
-export function GetSystemVolume() {
-  return window['go']['app']['App']['GetSystemVolume']();
 }
 
 export function GetTheme() {
@@ -78,16 +90,24 @@ export function RemoveFromPlaylist(arg1, arg2) {
   return window['go']['app']['App']['RemoveFromPlaylist'](arg1, arg2);
 }
 
+export function SaveWindowState() {
+  return window['go']['app']['App']['SaveWindowState']();
+}
+
 export function SetActivePlaylist(arg1) {
   return window['go']['app']['App']['SetActivePlaylist'](arg1);
 }
 
-export function SetFilters(arg1, arg2) {
-  return window['go']['app']['App']['SetFilters'](arg1, arg2);
+export function SetFilters(arg1, arg2, arg3) {
+  return window['go']['app']['App']['SetFilters'](arg1, arg2, arg3);
 }
 
 export function SetLastPlayed(arg1) {
   return window['go']['app']['App']['SetLastPlayed'](arg1);
+}
+
+export function SetLaunchAtStartup(arg1) {
+  return window['go']['app']['App']['SetLaunchAtStartup'](arg1);
 }
 
 export function SetMusicDir(arg1) {
@@ -98,8 +118,20 @@ export function SetMusicDirs(arg1) {
   return window['go']['app']['App']['SetMusicDirs'](arg1);
 }
 
-export function SetSystemVolume(arg1) {
-  return window['go']['app']['App']['SetSystemVolume'](arg1);
+export function SetPlaybackNotifications(arg1) {
+  return window['go']['app']['App']['SetPlaybackNotifications'](arg1);
+}
+
+export function SetPlaybackPosition(arg1, arg2) {
+  return window['go']['app']['App']['SetPlaybackPosition'](arg1, arg2);
+}
+
+export function SetPlaybackQueue(arg1) {
+  return window['go']['app']['App']['SetPlaybackQueue'](arg1);
+}
+
+export function SetPlayerPreferences(arg1, arg2) {
+  return window['go']['app']['App']['SetPlayerPreferences'](arg1, arg2);
 }
 
 export function SetTheme(arg1) {
