@@ -1,5 +1,6 @@
 import { FaHeart, FaRegHeart, FaTimes } from 'react-icons/fa';
 import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import type { MusicFile } from '@/types/media';
 import { useI18n } from '@/locales';
 import { Button } from '@/components/ui/button';
@@ -38,44 +39,59 @@ export const TrackList = forwardRef<TrackListHandle, TrackListProps>(
     } = props;
     const { t } = useI18n();
     const favoriteSet = useMemo(() => new Set(favoritePaths), [favoritePaths]);
-    const activeTrackRef = useRef<HTMLDivElement>(null);
+    const scrollRef = useRef<HTMLElement>(null);
     const favoritesKey = '__favorites__';
     const showRemove = Boolean(playlistName && playlistName !== favoritesKey);
+    const activeIndex = useMemo(
+      () => (active ? files.findIndex((file) => file.path === active.path) : -1),
+      [active, files],
+    );
+    const rowVirtualizer = useVirtualizer({
+      count: files.length,
+      getScrollElement: () => scrollRef.current,
+      estimateSize: () => 44,
+      overscan: 8,
+    });
 
     useImperativeHandle(
       ref,
       () => ({
         locateActiveTrack: () => {
-          activeTrackRef.current?.scrollIntoView({
-            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-              ? 'auto'
-              : 'smooth',
-            block: 'center',
-          });
+          if (activeIndex >= 0) {
+            rowVirtualizer.scrollToIndex(activeIndex, { align: 'center' });
+          }
         },
       }),
-      [],
+      [activeIndex, rowVirtualizer],
     );
 
     return (
-      <aside className="flex max-h-[calc(100vh-180px)] min-w-0 flex-col gap-2 overflow-y-auto overflow-x-hidden rounded-lg border border-border bg-card p-4 shadow-[0_16px_32px_var(--panel-glow)] max-[900px]:max-h-none">
-        <div role="listbox" className="flex min-w-0 flex-col gap-2">
-          {files.map((file) => {
+      <aside
+        ref={scrollRef}
+        className="flex max-h-[calc(100vh-180px)] min-w-0 flex-col gap-2 overflow-y-auto overflow-x-hidden rounded-lg border border-border bg-card p-4 shadow-[0_16px_32px_var(--panel-glow)] max-[900px]:max-h-none"
+      >
+        <div
+          role="listbox"
+          className="relative min-w-0 shrink-0"
+          style={{ height: `${rowVirtualizer.getTotalSize()}px` }}
+        >
+          {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+            const file = files[virtualRow.index];
             const isFavorite = favoriteSet.has(file.path);
             const isActive = active?.path === file.path;
             return (
               <div
                 key={file.path}
-                ref={isActive ? activeTrackRef : undefined}
                 role="option"
                 aria-selected={isActive}
                 tabIndex={0}
                 className={cn(
-                  'group flex w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-md border border-transparent px-3 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                  'group absolute left-0 top-0 flex h-9 w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-md border border-transparent px-3 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                   isActive
                     ? 'border-primary bg-secondary'
                     : 'hover:border-border hover:bg-secondary',
                 )}
+                style={{ transform: `translateY(${virtualRow.start}px)` }}
                 onClick={() => onSelect(file)}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' || event.key === ' ') {
@@ -158,10 +174,10 @@ export const TrackList = forwardRef<TrackListHandle, TrackListProps>(
               </div>
             );
           })}
-          {!files.length && (
-            <div className="px-3 py-2 text-sm text-muted-foreground">{t('track.noMatches')}</div>
-          )}
         </div>
+        {!files.length && (
+          <div className="px-3 py-2 text-sm text-muted-foreground">{t('track.noMatches')}</div>
+        )}
       </aside>
     );
   },

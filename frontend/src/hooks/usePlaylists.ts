@@ -9,6 +9,9 @@ export function usePlaylists() {
   const favoritesKey = '__favorites__';
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [activePlaylist, setActivePlaylist] = useState<Playlist | undefined>(undefined);
+  const [isAddingTracks, setIsAddingTracks] = useState(false);
+  const [isCreatingPlaylist, setIsCreatingPlaylist] = useState(false);
+  const [isReorderingPlaylists, setIsReorderingPlaylists] = useState(false);
 
   const favorites = playlists.find((playlist) => playlist.name === favoritesKey);
   const favoritePaths = favorites ? favorites.tracks : [];
@@ -55,16 +58,21 @@ export function usePlaylists() {
   const createPlaylist = async (name: string) => {
     const trimmed = name.trim();
     if (!trimmed) {
-      return;
+      return false;
     }
+    setIsCreatingPlaylist(true);
     try {
       await api.createPlaylist(trimmed);
       const message = t('playlistStatus.created');
       toast.success(message);
       await refreshPlaylists();
+      return true;
     } catch (err: any) {
       const message = err?.message ?? t('playlistStatus.failedCreate');
       toast.error(message);
+      return false;
+    } finally {
+      setIsCreatingPlaylist(false);
     }
   };
 
@@ -122,16 +130,46 @@ export function usePlaylists() {
     if (!playlistName || !trackPaths.length) {
       const message = t('playlistStatus.selectPrompt');
       toast.info(message);
-      return;
+      return false;
     }
+    setIsAddingTracks(true);
     try {
-      for (const path of trackPaths) {
-        await api.addToPlaylist(playlistName, path);
-      }
+      const added = await api.addTracksToPlaylist(playlistName, trackPaths);
       await refreshPlaylists();
+      toast.success(t('playlistStatus.added', { count: added.length }));
+      return true;
     } catch (err: any) {
       const message = err?.message ?? t('playlistStatus.failedAdd');
       toast.error(message);
+      return false;
+    } finally {
+      setIsAddingTracks(false);
+    }
+  };
+
+  const reorderPlaylists = async (orderedNames: string[]) => {
+    const previous = playlists;
+    const playlistMap = new Map(playlists.map((playlist) => [playlist.name, playlist]));
+    const favorites = playlists.find((playlist) => playlist.name === favoritesKey);
+    const optimistic = [
+      ...(favorites ? [favorites] : []),
+      ...orderedNames
+        .map((name) => playlistMap.get(name))
+        .filter((playlist): playlist is Playlist => Boolean(playlist)),
+    ];
+    setPlaylists(optimistic);
+    setIsReorderingPlaylists(true);
+    try {
+      const persisted = await api.reorderPlaylists(orderedNames);
+      setPlaylists(persisted);
+      if (activePlaylist) {
+        setActivePlaylist(persisted.find((playlist) => playlist.name === activePlaylist.name));
+      }
+    } catch (err: any) {
+      setPlaylists(previous);
+      toast.error(err?.message ?? t('playlistStatus.failedReorder'));
+    } finally {
+      setIsReorderingPlaylists(false);
     }
   };
 
@@ -141,8 +179,12 @@ export function usePlaylists() {
     selectPlaylist,
     refreshPlaylists,
     createPlaylist,
+    isCreatingPlaylist,
     deletePlaylist,
     addTracksToPlaylist,
+    isAddingTracks,
+    reorderPlaylists,
+    isReorderingPlaylists,
     removeTrackFromPlaylist,
     favoritePaths,
     toggleFavorite,

@@ -1,5 +1,6 @@
 import {
   AddToPlaylist,
+  AddTracksToPlaylist,
   CreatePlaylist,
   DeletePlaylist,
   GetActivePlaylist,
@@ -22,6 +23,7 @@ import {
   ReadMusicFile,
   RefreshMusicFiles,
   RemoveFromPlaylist,
+  ReorderPlaylists,
   SetFilters,
   SetLastPlayed,
   SetMusicDir,
@@ -38,6 +40,7 @@ import {
 
 export const api = {
   addToPlaylist: AddToPlaylist,
+  addTracksToPlaylist: AddTracksToPlaylist,
   createPlaylist: CreatePlaylist,
   deletePlaylist: DeletePlaylist,
   getActivePlaylist: GetActivePlaylist,
@@ -60,6 +63,7 @@ export const api = {
   readMusicFile: ReadMusicFile,
   refreshMusicFiles: RefreshMusicFiles,
   removeFromPlaylist: RemoveFromPlaylist,
+  reorderPlaylists: ReorderPlaylists,
   setFilters: SetFilters,
   setLastPlayed: SetLastPlayed,
   setMusicDir: SetMusicDir,

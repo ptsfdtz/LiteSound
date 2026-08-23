@@ -6,6 +6,10 @@ export function AddToPlaylist(arg1, arg2) {
   return window['go']['app']['App']['AddToPlaylist'](arg1, arg2);
 }
 
+export function AddTracksToPlaylist(arg1, arg2) {
+  return window['go']['app']['App']['AddTracksToPlaylist'](arg1, arg2);
+}
+
 export function CreatePlaylist(arg1) {
   return window['go']['app']['App']['CreatePlaylist'](arg1);
 }
@@ -88,6 +92,10 @@ export function RefreshMusicFiles() {
 
 export function RemoveFromPlaylist(arg1, arg2) {
   return window['go']['app']['App']['RemoveFromPlaylist'](arg1, arg2);
+}
+
+export function ReorderPlaylists(arg1) {
+  return window['go']['app']['App']['ReorderPlaylists'](arg1);
 }
 
 export function SaveWindowState() {

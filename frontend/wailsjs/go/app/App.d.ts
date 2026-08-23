@@ -5,6 +5,8 @@ import {state} from '../models';
 
 export function AddToPlaylist(arg1:string,arg2:string):Promise<void>;
 
+export function AddTracksToPlaylist(arg1:string,arg2:Array<string>):Promise<Array<string>>;
+
 export function CreatePlaylist(arg1:string):Promise<void>;
 
 export function DeletePlaylist(arg1:string):Promise<void>;
@@ -46,6 +48,8 @@ export function ReadMusicFile(arg1:string):Promise<Array<number>>;
 export function RefreshMusicFiles():Promise<void>;
 
 export function RemoveFromPlaylist(arg1:string,arg2:string):Promise<void>;
+
+export function ReorderPlaylists(arg1:Array<string>):Promise<Array<state.Playlist>>;
 
 export function SaveWindowState():Promise<void>;
 

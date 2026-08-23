@@ -41,6 +41,8 @@ This is a developer-facing overview of the Wails APIs exposed by the backend. Th
 - `CreatePlaylist(name: string): Promise<void>` - Create a new playlist.
 - `DeletePlaylist(name: string): Promise<void>` - Delete a playlist.
 - `AddToPlaylist(name: string, path: string): Promise<void>` - Add track to playlist.
+- `AddTracksToPlaylist(name: string, paths: string[]): Promise<string[]>` - Atomically add multiple tracks and return the paths that were added.
+- `ReorderPlaylists(names: string[]): Promise<Playlist[]>` - Persist the complete custom playlist order.
 - `RemoveFromPlaylist(name: string, path: string): Promise<void>` - Remove track from playlist.
 
 ## Theme

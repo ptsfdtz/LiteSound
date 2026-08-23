@@ -90,6 +90,128 @@ func TestPlaybackQueuePersistsValidTracks(t *testing.T) {
 	}
 }
 
+func TestAddTracksToPlaylistAddsValidTracksOnce(t *testing.T) {
+	store := newTestStore(t)
+	dir := t.TempDir()
+	first := filepath.Join(dir, "first.mp3")
+	second := filepath.Join(dir, "second.mp3")
+	for _, track := range []string{first, second} {
+		if err := os.WriteFile(track, []byte("test"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := store.SetMusicDirs([]string{dir}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.CreatePlaylist("Batch"); err != nil {
+		t.Fatal(err)
+	}
+
+	added, err := store.AddTracksToPlaylist("Batch", []string{first, second, first})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(added) != 2 || added[0] != first || added[1] != second {
+		t.Fatalf("unexpected added tracks: %#v", added)
+	}
+	added, err = store.AddTracksToPlaylist("Batch", []string{first, second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(added) != 0 {
+		t.Fatalf("expected duplicates to be skipped, got %#v", added)
+	}
+
+	playlists, err := store.GetPlaylists()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, playlist := range playlists {
+		if playlist.Name == "Batch" && len(playlist.Tracks) != 2 {
+			t.Fatalf("unexpected playlist tracks: %#v", playlist.Tracks)
+		}
+	}
+}
+
+func TestAddTracksToPlaylistIsAtomicOnValidationError(t *testing.T) {
+	store := newTestStore(t)
+	dir := t.TempDir()
+	valid := filepath.Join(dir, "valid.mp3")
+	if err := os.WriteFile(valid, []byte("test"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.SetMusicDirs([]string{dir}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.CreatePlaylist("Atomic"); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := store.AddTracksToPlaylist("Atomic", []string{valid, filepath.Join(dir, "missing.mp3")}); err == nil {
+		t.Fatal("expected validation error")
+	}
+	playlists, err := store.GetPlaylists()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, playlist := range playlists {
+		if playlist.Name == "Atomic" && len(playlist.Tracks) != 0 {
+			t.Fatalf("playlist was partially updated: %#v", playlist.Tracks)
+		}
+	}
+}
+
+func TestReorderPlaylistsPersistsCustomOrder(t *testing.T) {
+	store := newTestStore(t)
+	for _, name := range []string{"First", "Second", "Third"} {
+		if err := store.CreatePlaylist(name); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	playlists, err := store.ReorderPlaylists([]string{"Third", "First", "Second"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertPlaylistOrder(t, playlists, []string{FavoritesKey, "Third", "First", "Second"})
+
+	loaded, err := store.GetPlaylists()
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertPlaylistOrder(t, loaded, []string{FavoritesKey, "Third", "First", "Second"})
+}
+
+func TestReorderPlaylistsRejectsIncompleteOrder(t *testing.T) {
+	store := newTestStore(t)
+	for _, name := range []string{"First", "Second"} {
+		if err := store.CreatePlaylist(name); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if _, err := store.ReorderPlaylists([]string{"Second"}); err == nil {
+		t.Fatal("expected incomplete order to fail")
+	}
+	loaded, err := store.GetPlaylists()
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertPlaylistOrder(t, loaded, []string{FavoritesKey, "First", "Second"})
+}
+
+func assertPlaylistOrder(t *testing.T, playlists []Playlist, expected []string) {
+	t.Helper()
+	if len(playlists) != len(expected) {
+		t.Fatalf("unexpected playlist count: got %d want %d", len(playlists), len(expected))
+	}
+	for i, name := range expected {
+		if playlists[i].Name != name {
+			t.Fatalf("unexpected playlist at %d: got %q want %q", i, playlists[i].Name, name)
+		}
+	}
+}
+
 func TestWindowStateEnforcesMinimumSize(t *testing.T) {
 	store := newTestStore(t)
 	if err := store.SetWindowState(WindowState{X: 20, Y: 30, Width: 400, Height: 300}); err != nil {

@@ -37,8 +37,12 @@ function App() {
     activePlaylist,
     selectPlaylist,
     createPlaylist,
+    isCreatingPlaylist,
     deletePlaylist,
     addTracksToPlaylist,
+    isAddingTracks,
+    reorderPlaylists,
+    isReorderingPlaylists,
     removeTrackFromPlaylist,
     favoritePaths,
     toggleFavorite,
@@ -119,8 +123,12 @@ function App() {
           activePlaylist={activePlaylist}
           onSelectPlaylist={selectPlaylist}
           onCreatePlaylist={createPlaylist}
+          isCreatingPlaylist={isCreatingPlaylist}
           onDeletePlaylist={deletePlaylist}
           onAddTracks={addTracksToPlaylist}
+          isAddingTracks={isAddingTracks}
+          onReorderPlaylists={reorderPlaylists}
+          isReorderingPlaylists={isReorderingPlaylists}
           files={files}
           totalTracks={files.length}
         />

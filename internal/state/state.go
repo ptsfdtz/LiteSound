@@ -540,6 +540,56 @@ func (s *Store) GetPlaylists() ([]Playlist, error) {
 	return state.Playlists, nil
 }
 
+func (s *Store) ReorderPlaylists(names []string) ([]Playlist, error) {
+	orderedNames := make([]string, 0, len(names))
+	seen := make(map[string]struct{}, len(names))
+	for _, rawName := range names {
+		name := strings.TrimSpace(rawName)
+		if name == "" {
+			return nil, errors.New("playlist name is required")
+		}
+		if strings.EqualFold(name, FavoritesKey) {
+			return nil, errors.New("favorites playlist order is fixed")
+		}
+		key := strings.ToLower(name)
+		if _, ok := seen[key]; ok {
+			return nil, errors.New("playlist order contains duplicates")
+		}
+		seen[key] = struct{}{}
+		orderedNames = append(orderedNames, name)
+	}
+
+	state, err := s.Update(func(state *State) error {
+		custom := make(map[string]Playlist, len(state.Playlists))
+		var favorites Playlist
+		for _, playlist := range state.Playlists {
+			if strings.EqualFold(playlist.Name, FavoritesKey) {
+				favorites = playlist
+				continue
+			}
+			custom[strings.ToLower(playlist.Name)] = playlist
+		}
+		if len(orderedNames) != len(custom) {
+			return errors.New("playlist order must include every playlist")
+		}
+		ordered := make([]Playlist, 0, len(state.Playlists))
+		ordered = append(ordered, favorites)
+		for _, name := range orderedNames {
+			playlist, ok := custom[strings.ToLower(name)]
+			if !ok {
+				return errors.New("playlist not found")
+			}
+			ordered = append(ordered, playlist)
+		}
+		state.Playlists = ordered
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return state.Playlists, nil
+}
+
 func (s *Store) CreatePlaylist(name string) error {
 	name = strings.TrimSpace(name)
 	if name == "" {
@@ -591,43 +641,72 @@ func (s *Store) DeletePlaylist(name string) error {
 }
 
 func (s *Store) AddToPlaylist(name string, path string) error {
+	_, err := s.AddTracksToPlaylist(name, []string{path})
+	return err
+}
+
+func (s *Store) AddTracksToPlaylist(name string, paths []string) ([]string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return errors.New("playlist name is required")
+		return nil, errors.New("playlist name is required")
 	}
-	if path == "" {
-		return errors.New("path is required")
-	}
-	if !media.IsAllowedAudio(path) {
-		return errors.New("unsupported audio type")
+	if len(paths) == 0 {
+		return []string{}, nil
 	}
 	dirs, err := s.ResolveMusicDirs()
 	if err != nil {
-		return err
+		return nil, err
 	}
-	absFile, err := media.ResolveExistingPath(path)
-	if err != nil {
-		return err
-	}
-	if !media.IsPathWithinAnyDir(dirs, absFile) {
-		return errors.New("file not in music directory")
+	cleaned := make([]string, 0, len(paths))
+	seen := make(map[string]struct{}, len(paths))
+	for _, path := range paths {
+		if strings.TrimSpace(path) == "" {
+			return nil, errors.New("path is required")
+		}
+		if !media.IsAllowedAudio(path) {
+			return nil, errors.New("unsupported audio type")
+		}
+		absFile, resolveErr := media.ResolveExistingPath(path)
+		if resolveErr != nil {
+			return nil, resolveErr
+		}
+		if !media.IsPathWithinAnyDir(dirs, absFile) {
+			return nil, errors.New("file not in music directory")
+		}
+		key := strings.ToLower(absFile)
+		if _, ok := seen[key]; ok {
+			continue
+		}
+		seen[key] = struct{}{}
+		cleaned = append(cleaned, absFile)
 	}
 
+	added := make([]string, 0, len(cleaned))
 	_, err = s.Update(func(state *State) error {
 		for i, playlist := range state.Playlists {
 			if strings.EqualFold(playlist.Name, name) {
+				existingPaths := make(map[string]struct{}, len(playlist.Tracks))
 				for _, existing := range playlist.Tracks {
-					if strings.EqualFold(existing, absFile) {
-						return nil
-					}
+					existingPaths[strings.ToLower(existing)] = struct{}{}
 				}
-				state.Playlists[i].Tracks = append(state.Playlists[i].Tracks, absFile)
+				for _, path := range cleaned {
+					key := strings.ToLower(path)
+					if _, ok := existingPaths[key]; ok {
+						continue
+					}
+					existingPaths[key] = struct{}{}
+					state.Playlists[i].Tracks = append(state.Playlists[i].Tracks, path)
+					added = append(added, path)
+				}
 				return nil
 			}
 		}
 		return errors.New("playlist not found")
 	})
-	return err
+	if err != nil {
+		return nil, err
+	}
+	return added, nil
 }
 
 func (s *Store) RemoveFromPlaylist(name string, path string) error {
