@@ -423,10 +423,18 @@ export function usePlayer(options: UsePlayerOptions) {
     const unsubscribePrev = EventsOn('hotkey:prev', () => {
       goPrev();
     });
+    const unsubscribeVolumeUp = EventsOn('hotkey:volumeup', () => {
+      setPlayerVolume(volumeRef.current + 5);
+    });
+    const unsubscribeVolumeDown = EventsOn('hotkey:volumedown', () => {
+      setPlayerVolume(volumeRef.current - 5);
+    });
     return () => {
       unsubscribePlay();
       unsubscribeNext();
       unsubscribePrev();
+      unsubscribeVolumeUp();
+      unsubscribeVolumeDown();
     };
   }, [active, filteredFiles, goNext, goPrev, togglePlay, selectTrack]);
 
