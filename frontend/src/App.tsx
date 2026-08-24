@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { FiltersBar, HeaderBar, PlayerBar, PlaylistSidebar, TrackList } from '@/components';
+import {
+  FiltersBar,
+  HeaderBar,
+  PlayerBar,
+  PlaylistSidebar,
+  TrackList,
+  UpdateDialog,
+} from '@/components';
 import type { TrackListHandle } from '@/components/TrackList/TrackList';
 import { useMusicLibrary } from '@/hooks/useMusicLibrary';
 import { usePlaylists } from '@/hooks/usePlaylists';
@@ -8,6 +15,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { usePlaybackQueue } from '@/hooks/usePlaybackQueue';
 import { findTrackByPath } from '@/utils/media';
 import { Toaster } from '@/components/ui/sonner';
+import { useUpdater } from '@/hooks/useUpdater';
 
 function App() {
   const {
@@ -49,6 +57,7 @@ function App() {
   } = usePlaylists();
 
   const { theme, setTheme } = useTheme();
+  const updater = useUpdater();
   const playbackQueue = usePlaybackQueue(files);
 
   const filteredPathSet = useMemo(
@@ -102,6 +111,9 @@ function App() {
         onSetMusicDirs={updateMusicDirs}
         theme={theme}
         onSetTheme={setTheme}
+        appVersion={updater.appVersion}
+        isCheckingForUpdate={updater.isChecking}
+        onCheckForUpdate={() => void updater.checkForUpdate(true)}
       />
       <FiltersBar
         composers={composers}
@@ -173,6 +185,12 @@ function App() {
         onClearQueue={playbackQueue.clear}
       />
       <Toaster position="top-center" />
+      <UpdateDialog
+        release={updater.release}
+        isInstalling={updater.isInstalling}
+        onInstall={() => void updater.installUpdate()}
+        onDismiss={updater.dismissUpdate}
+      />
     </div>
   );
 }

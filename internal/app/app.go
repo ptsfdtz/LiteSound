@@ -2,11 +2,8 @@ package app
 
 import (
 	"context"
-	"fmt"
-	"runtime"
 	"strings"
 	"sync"
-	"time"
 
 	"LiteSound/internal/library"
 	"LiteSound/internal/media"
@@ -88,7 +85,6 @@ func (a *App) startup(ctx context.Context) {
 	if theme, err := a.store.GetTheme(); err == nil {
 		system.ApplyTheme(a.ctx, theme)
 	}
-	go a.autoUpdateOnStartup()
 }
 
 func (a *App) GetStreamBaseURL() string {
@@ -102,64 +98,4 @@ func (a *App) shutdown(ctx context.Context) {
 		return
 	}
 	_ = a.streamServer.Close(ctx)
-}
-
-func (a *App) autoUpdateOnStartup() {
-	if a == nil || a.ctx == nil || a.updater == nil {
-		return
-	}
-	if runtime.GOOS != "windows" {
-		return
-	}
-	currentVersion := strings.TrimSpace(a.version)
-	if currentVersion == "" || strings.EqualFold(currentVersion, "dev") {
-		return
-	}
-
-	// Delay startup check to avoid competing with initial window rendering.
-	time.Sleep(3 * time.Second)
-
-	info, err := a.updater.CheckLatest(currentVersion, runtime.GOOS, runtime.GOARCH)
-	if err != nil {
-		wailsruntime.LogWarningf(a.ctx, "Update check failed: %v", err)
-		return
-	}
-	if !info.HasUpdate {
-		return
-	}
-
-	choice, err := wailsruntime.MessageDialog(a.ctx, wailsruntime.MessageDialogOptions{
-		Type:          wailsruntime.QuestionDialog,
-		Title:         "LiteSound Update",
-		Message:       fmt.Sprintf("Current version: %s\nLatest version: %s\n\nUpdate now?", info.CurrentVersion, info.LatestVersion),
-		Buttons:       []string{"Update Now", "Later"},
-		DefaultButton: "Update Now",
-		CancelButton:  "Later",
-	})
-	if err != nil || choice != "Update Now" {
-		return
-	}
-
-	installerPath, err := a.updater.DownloadInstaller(info)
-	if err != nil {
-		wailsruntime.LogErrorf(a.ctx, "Update download failed: %v", err)
-		_, _ = wailsruntime.MessageDialog(a.ctx, wailsruntime.MessageDialogOptions{
-			Type:    wailsruntime.ErrorDialog,
-			Title:   "LiteSound Update",
-			Message: "Failed to download the update installer.",
-		})
-		return
-	}
-
-	if err := a.updater.LaunchInstaller(installerPath); err != nil {
-		wailsruntime.LogErrorf(a.ctx, "Failed to launch installer: %v", err)
-		_, _ = wailsruntime.MessageDialog(a.ctx, wailsruntime.MessageDialogOptions{
-			Type:    wailsruntime.ErrorDialog,
-			Title:   "LiteSound Update",
-			Message: "Downloaded update, but failed to start installer.",
-		})
-		return
-	}
-
-	wailsruntime.Quit(a.ctx)
 }

@@ -1,9 +1,11 @@
 import {
   AddToPlaylist,
   AddTracksToPlaylist,
+  CheckForUpdate,
   CreatePlaylist,
   DeletePlaylist,
   GetActivePlaylist,
+  GetAppVersion,
   GetCachedMusicFiles,
   GetFilters,
   GetLastPlayed,
@@ -17,6 +19,7 @@ import {
   GetPlaybackNotifications,
   GetStreamBaseURL,
   GetTheme,
+  InstallUpdate,
   SetActivePlaylist,
   ListMusicFiles,
   PickMusicDir,
@@ -37,13 +40,18 @@ import {
   SetTheme,
   UpdateTrayPlayback,
 } from '../../wailsjs/go/app/App';
+import type { update } from '../../wailsjs/go/models';
+
+export type ReleaseInfo = update.ReleaseInfo;
 
 export const api = {
   addToPlaylist: AddToPlaylist,
   addTracksToPlaylist: AddTracksToPlaylist,
+  checkForUpdate: CheckForUpdate,
   createPlaylist: CreatePlaylist,
   deletePlaylist: DeletePlaylist,
   getActivePlaylist: GetActivePlaylist,
+  getAppVersion: GetAppVersion,
   getCachedMusicFiles: GetCachedMusicFiles,
   getFilters: GetFilters,
   getLastPlayed: GetLastPlayed,
@@ -57,6 +65,7 @@ export const api = {
   getPlaybackNotifications: GetPlaybackNotifications,
   getStreamBaseURL: GetStreamBaseURL,
   getTheme: GetTheme,
+  installUpdate: InstallUpdate,
   setActivePlaylist: SetActivePlaylist,
   listMusicFiles: ListMusicFiles,
   pickMusicDir: PickMusicDir,

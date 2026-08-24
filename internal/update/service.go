@@ -25,13 +25,13 @@ type Service struct {
 }
 
 type ReleaseInfo struct {
-	CurrentVersion string
-	LatestVersion  string
-	HasUpdate      bool
-	AssetName      string
-	AssetURL       string
-	AssetDigest    string
-	ReleasePageURL string
+	CurrentVersion string `json:"currentVersion"`
+	LatestVersion  string `json:"latestVersion"`
+	HasUpdate      bool   `json:"hasUpdate"`
+	AssetName      string `json:"assetName"`
+	AssetURL       string `json:"assetUrl"`
+	AssetDigest    string `json:"assetDigest"`
+	ReleasePageURL string `json:"releasePageUrl"`
 }
 
 type githubRelease struct {

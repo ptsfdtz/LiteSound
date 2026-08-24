@@ -72,3 +72,31 @@ export namespace state {
 
 }
 
+export namespace update {
+
+	export class ReleaseInfo {
+	    currentVersion: string;
+	    latestVersion: string;
+	    hasUpdate: boolean;
+	    assetName: string;
+	    assetUrl: string;
+	    assetDigest: string;
+	    releasePageUrl: string;
+
+	    static createFrom(source: any = {}) {
+	        return new ReleaseInfo(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.currentVersion = source["currentVersion"];
+	        this.latestVersion = source["latestVersion"];
+	        this.hasUpdate = source["hasUpdate"];
+	        this.assetName = source["assetName"];
+	        this.assetUrl = source["assetUrl"];
+	        this.assetDigest = source["assetDigest"];
+	        this.releasePageUrl = source["releasePageUrl"];
+	    }
+	}
+
+}

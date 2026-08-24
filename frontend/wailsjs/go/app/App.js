@@ -10,6 +10,10 @@ export function AddTracksToPlaylist(arg1, arg2) {
   return window['go']['app']['App']['AddTracksToPlaylist'](arg1, arg2);
 }
 
+export function CheckForUpdate() {
+  return window['go']['app']['App']['CheckForUpdate']();
+}
+
 export function CreatePlaylist(arg1) {
   return window['go']['app']['App']['CreatePlaylist'](arg1);
 }
@@ -20,6 +24,10 @@ export function DeletePlaylist(arg1) {
 
 export function GetActivePlaylist() {
   return window['go']['app']['App']['GetActivePlaylist']();
+}
+
+export function GetAppVersion() {
+  return window['go']['app']['App']['GetAppVersion']();
 }
 
 export function GetCachedMusicFiles() {
@@ -72,6 +80,10 @@ export function GetStreamBaseURL() {
 
 export function GetTheme() {
   return window['go']['app']['App']['GetTheme']();
+}
+
+export function InstallUpdate() {
+  return window['go']['app']['App']['InstallUpdate']();
 }
 
 export function ListMusicFiles() {

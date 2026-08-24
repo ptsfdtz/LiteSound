@@ -1,6 +1,7 @@
 import {
   FaAdjust,
   FaCog,
+  FaCloudDownloadAlt,
   FaGlobe,
   FaMoon,
   FaPlus,
@@ -39,10 +40,24 @@ type HeaderBarProps = {
   onSetMusicDirs: (paths: string[]) => void;
   theme: ThemeMode;
   onSetTheme: (theme: ThemeMode) => void;
+  appVersion: string;
+  isCheckingForUpdate: boolean;
+  onCheckForUpdate: () => void;
 };
 
 export function HeaderBar(props: HeaderBarProps) {
-  const { title, onRefresh, musicDir, musicDirs, onSetMusicDirs, theme, onSetTheme } = props;
+  const {
+    title,
+    onRefresh,
+    musicDir,
+    musicDirs,
+    onSetMusicDirs,
+    theme,
+    onSetTheme,
+    appVersion,
+    isCheckingForUpdate,
+    onCheckForUpdate,
+  } = props;
   const { locale, setLocale, t } = useI18n();
   const [isMaximised, setIsMaximised] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -424,6 +439,21 @@ export function HeaderBar(props: HeaderBarProps) {
             </div>
             <div className="text-xs text-muted-foreground">
               {t('settings.supportedFormats')}: MP3, FLAC, WAV, OGG, M4A, AAC
+            </div>
+            <div className="flex min-w-0 items-center justify-between gap-3 border-t border-border pt-4">
+              <div className="min-w-0 text-sm">
+                <span className="text-muted-foreground">{t('update.currentVersion')}</span>{' '}
+                <span className="font-medium">{appVersion}</span>
+              </div>
+              <Button
+                variant="secondary"
+                className="shrink-0"
+                disabled={isCheckingForUpdate}
+                onClick={onCheckForUpdate}
+              >
+                <FaCloudDownloadAlt />
+                {isCheckingForUpdate ? t('update.checking') : t('update.check')}
+              </Button>
             </div>
             <div className="flex items-center justify-between gap-2">
               <Button
