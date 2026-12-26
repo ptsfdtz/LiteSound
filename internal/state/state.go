@@ -5,7 +5,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -131,17 +130,13 @@ func (s *Store) loadFromDisk() (State, error) {
 		return state, err
 	}
 	data, err := os.ReadFile(statePath)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return state, nil
-		}
+	if err != nil && !os.IsNotExist(err) {
 		return state, err
 	}
-	if len(data) == 0 {
-		return state, nil
-	}
-	if err := json.Unmarshal(data, &state); err != nil {
-		return State{}, err
+	if len(data) > 0 {
+		if err := json.Unmarshal(data, &state); err != nil {
+			return State{}, err
+		}
 	}
 	if state.Playlists == nil {
 		state.Playlists = []Playlist{}
@@ -197,9 +192,7 @@ func (s *Store) saveToDisk(state State) error {
 		_ = os.Remove(tempPath)
 		return err
 	}
-	if runtime.GOOS == "windows" {
-		_ = os.Remove(statePath)
-	}
+	// Rename replaces an existing file. Never remove the last good state first.
 	if err := os.Rename(tempPath, statePath); err != nil {
 		_ = os.Remove(tempPath)
 		return err
@@ -349,23 +342,38 @@ func (s *Store) GetLastPlayedRecord() (LastPlayedRecord, error) {
 	}, nil
 }
 
-func (s *Store) SetLastPlayed(path string) error {
-	if path == "" {
-		return errors.New("path is required")
+func resolveTrack(dirs []string, path string) (string, error) {
+	if strings.TrimSpace(path) == "" {
+		return "", errors.New("path is required")
 	}
 	if !media.IsAllowedAudio(path) {
-		return errors.New("unsupported audio type")
+		return "", errors.New("unsupported audio type")
 	}
+	absFile, err := media.ResolveExistingPath(path)
+	if err != nil {
+		return "", err
+	}
+	if !media.IsPathWithinAnyDir(dirs, absFile) {
+		return "", errors.New("file not in music directory")
+	}
+	info, err := os.Stat(absFile)
+	if err != nil {
+		return "", err
+	}
+	if !info.Mode().IsRegular() || !media.IsAllowedAudio(absFile) {
+		return "", errors.New("not an audio file")
+	}
+	return absFile, nil
+}
+
+func (s *Store) SetLastPlayed(path string) error {
 	dirs, err := s.ResolveMusicDirs()
 	if err != nil {
 		return err
 	}
-	absFile, err := media.ResolveExistingPath(path)
+	absFile, err := resolveTrack(dirs, path)
 	if err != nil {
 		return err
-	}
-	if !media.IsPathWithinAnyDir(dirs, absFile) {
-		return errors.New("file not in music directory")
 	}
 	_, err = s.Update(func(state *State) error {
 		if !strings.EqualFold(state.LastPlayedPath, absFile) {
@@ -451,11 +459,8 @@ func (s *Store) SetPlaybackQueue(paths []string) ([]string, error) {
 	}
 	cleaned := make([]string, 0, len(paths))
 	for _, path := range paths {
-		if !media.IsAllowedAudio(path) {
-			continue
-		}
-		abs, resolveErr := media.ResolveExistingPath(path)
-		if resolveErr != nil || !media.IsPathWithinAnyDir(dirs, abs) {
+		abs, resolveErr := resolveTrack(dirs, path)
+		if resolveErr != nil {
 			continue
 		}
 		cleaned = append(cleaned, abs)
@@ -660,18 +665,9 @@ func (s *Store) AddTracksToPlaylist(name string, paths []string) ([]string, erro
 	cleaned := make([]string, 0, len(paths))
 	seen := make(map[string]struct{}, len(paths))
 	for _, path := range paths {
-		if strings.TrimSpace(path) == "" {
-			return nil, errors.New("path is required")
-		}
-		if !media.IsAllowedAudio(path) {
-			return nil, errors.New("unsupported audio type")
-		}
-		absFile, resolveErr := media.ResolveExistingPath(path)
+		absFile, resolveErr := resolveTrack(dirs, path)
 		if resolveErr != nil {
 			return nil, resolveErr
-		}
-		if !media.IsPathWithinAnyDir(dirs, absFile) {
-			return nil, errors.New("file not in music directory")
 		}
 		key := strings.ToLower(absFile)
 		if _, ok := seen[key]; ok {
@@ -714,22 +710,13 @@ func (s *Store) RemoveFromPlaylist(name string, path string) error {
 	if name == "" {
 		return errors.New("playlist name is required")
 	}
-	if path == "" {
+	if strings.TrimSpace(path) == "" {
 		return errors.New("path is required")
 	}
-	if !media.IsAllowedAudio(path) {
-		return errors.New("unsupported audio type")
-	}
-	dirs, err := s.ResolveMusicDirs()
+	// Removal only forgets a stored reference. Its file or directory may be offline.
+	absFile, err := media.ResolveCleanPath(path)
 	if err != nil {
 		return err
-	}
-	absFile, err := media.ResolveExistingPath(path)
-	if err != nil {
-		return err
-	}
-	if !media.IsPathWithinAnyDir(dirs, absFile) {
-		return errors.New("file not in music directory")
 	}
 
 	_, err = s.Update(func(state *State) error {
@@ -738,7 +725,7 @@ func (s *Store) RemoveFromPlaylist(name string, path string) error {
 				updated := make([]string, 0, len(playlist.Tracks))
 				removed := false
 				for _, existing := range playlist.Tracks {
-					if strings.EqualFold(existing, absFile) {
+					if strings.EqualFold(filepath.Clean(existing), absFile) {
 						removed = true
 						continue
 					}

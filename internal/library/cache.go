@@ -102,9 +102,6 @@ func (s *Service) saveCache(cache libraryCache) error {
 		_ = os.Remove(tempPath)
 		return err
 	}
-	if runtime.GOOS == "windows" {
-		_ = os.Remove(path)
-	}
 	if err := os.Rename(tempPath, path); err != nil {
 		_ = os.Remove(tempPath)
 		return err

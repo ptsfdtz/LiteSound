@@ -27,7 +27,7 @@ This is a developer-facing overview of the Wails APIs exposed by the backend. Th
 - `GetPlayerPreferences(): Promise<{ volume: number; playMode: string }>` - Get the app volume and playback mode.
 - `SetPlayerPreferences(volume: number, playMode: string): Promise<{ volume: number; playMode: string }>` - Persist app volume and playback mode.
 - `GetPlaybackQueue(): Promise<string[]>` - Get the persisted upcoming track paths.
-- `SetPlaybackQueue(paths: string[]): Promise<string[]>` - Validate and persist the upcoming track paths.
+- `SetPlaybackQueue(paths: string[]): Promise<string[]>` - Persist valid audio files from the configured folders. Returns the saved order, including repeated tracks. Missing files and directories are skipped.
 - `GetActivePlaylist(): Promise<string>` - Get active playlist name.
 - `SetActivePlaylist(name: string): Promise<void>` - Persist active playlist name.
 - `GetFilters(): Promise<[string, string, string]>` - Get saved composer, album, and search filters.
@@ -37,13 +37,13 @@ This is a developer-facing overview of the Wails APIs exposed by the backend. Th
 
 ## Playlists
 
-- `GetPlaylists(): Promise<Playlist[]>` - Get all playlists.
+- `GetPlaylists(): Promise<Playlist[]>` - Get all playlists, including favorites on first launch. References to unavailable files are preserved until explicitly removed.
 - `CreatePlaylist(name: string): Promise<void>` - Create a new playlist.
 - `DeletePlaylist(name: string): Promise<void>` - Delete a playlist.
 - `AddToPlaylist(name: string, path: string): Promise<void>` - Add track to playlist.
 - `AddTracksToPlaylist(name: string, paths: string[]): Promise<string[]>` - Atomically add multiple tracks and return the paths that were added.
 - `ReorderPlaylists(names: string[]): Promise<Playlist[]>` - Persist the complete custom playlist order.
-- `RemoveFromPlaylist(name: string, path: string): Promise<void>` - Remove track from playlist.
+- `RemoveFromPlaylist(name: string, path: string): Promise<void>` - Forget a stored playlist entry, even when its file has moved or its drive is disconnected. This does not modify or delete files.
 
 ## Theme
 

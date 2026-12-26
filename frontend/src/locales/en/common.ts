@@ -106,6 +106,10 @@ const common = {
   'track.unfavorite': 'Remove from favorites',
   'track.removeFromPlaylist': 'Remove from playlist',
   'track.noMatches': 'No tracks match the filters.',
+  'track.unavailable': 'Review unavailable tracks ({count})',
+  'track.unavailableHint':
+    'These files are absent from the current music folders. Reconnect the drive and refresh the library, or remove individual playlist entries. Your files stay on disk.',
+  'track.removeReference': 'Remove entry',
   'queue.title': 'Play queue',
   'queue.empty': 'Queue is empty',
   'queue.add': 'Add to queue',

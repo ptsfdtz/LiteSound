@@ -3,6 +3,7 @@ import { api } from '@/services/api';
 import type { Playlist } from '@/types/media';
 import { useI18n } from '@/locales';
 import { toast } from 'sonner';
+import { trackKey } from '@/utils/trackPaths';
 
 export function usePlaylists() {
   const { t } = useI18n();
@@ -32,10 +33,7 @@ export function usePlaylists() {
     try {
       const list = await api.getPlaylists();
       setPlaylists(list);
-      if (activePlaylist) {
-        const match = list.find((playlist) => playlist.name === activePlaylist.name);
-        setActivePlaylist(match);
-      }
+      setActivePlaylist((current) => list.find((playlist) => playlist.name === current?.name));
     } catch (err: any) {
       const message = err?.message ?? t('playlistStatus.failedRefresh');
       toast.error(message);
@@ -95,7 +93,7 @@ export function usePlaylists() {
 
   const toggleFavorite = async (path: string) => {
     if (!path) return;
-    const isFavorite = favoritePaths.includes(path);
+    const isFavorite = favoritePaths.some((item) => trackKey(item) === trackKey(path));
     try {
       if (isFavorite) {
         await api.removeFromPlaylist(favoritesKey, path);

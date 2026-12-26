@@ -165,7 +165,7 @@ export function PlayerBar(props: PlayerBarProps) {
             size="icon"
             className="h-10 w-10 rounded-[10px]"
             onClick={onNext}
-            disabled={!hasTracks}
+            disabled={!hasTracks && !queue.length}
             aria-label={t('player.next')}
           >
             <FaStepForward />

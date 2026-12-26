@@ -1,16 +1,12 @@
 import * as React from 'react';
 import { CircleCheck, Info, LoaderCircle, OctagonX, TriangleAlert } from 'lucide-react';
 import { Toaster as Sonner } from 'sonner';
-import { useTheme } from '@/hooks/useTheme';
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { effectiveTheme } = useTheme();
-
   return (
     <Sonner
-      theme={effectiveTheme as ToasterProps['theme']}
       className="toaster group"
       icons={{
         success: <CircleCheck className="h-4 w-4 text-primary" />,

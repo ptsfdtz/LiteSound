@@ -4,7 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"LiteSound/internal/media"
 	"LiteSound/internal/state"
@@ -44,12 +43,10 @@ func TestScanEmitsCachedFilesThenFinalIncrementalResult(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	store := state.NewStore("LiteSound-test-" + time.Now().Format("20060102150405.000000000"))
-	t.Cleanup(func() {
-		if dir, err := store.ConfigDir(); err == nil {
-			_ = os.RemoveAll(dir)
-		}
-	})
+	t.Setenv("APPDATA", tempDir)
+	t.Setenv("XDG_CONFIG_HOME", tempDir)
+	t.Setenv("HOME", tempDir)
+	store := state.NewStore("LiteSound-test")
 	if _, err := store.SetMusicDirs([]string{musicDir}); err != nil {
 		t.Fatal(err)
 	}

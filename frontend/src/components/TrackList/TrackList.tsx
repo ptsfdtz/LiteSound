@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ListEnd, ListPlus } from 'lucide-react';
 import { displayTrackName } from '@/utils/media';
+import { trackKey } from '@/utils/trackPaths';
 
 type TrackListProps = {
   files: MusicFile[];
@@ -38,7 +39,7 @@ export const TrackList = forwardRef<TrackListHandle, TrackListProps>(
       onAddToQueue,
     } = props;
     const { t } = useI18n();
-    const favoriteSet = useMemo(() => new Set(favoritePaths), [favoritePaths]);
+    const favoriteSet = useMemo(() => new Set(favoritePaths.map(trackKey)), [favoritePaths]);
     const scrollRef = useRef<HTMLElement>(null);
     const favoritesKey = '__favorites__';
     const showRemove = Boolean(playlistName && playlistName !== favoritesKey);
@@ -68,7 +69,7 @@ export const TrackList = forwardRef<TrackListHandle, TrackListProps>(
     return (
       <aside
         ref={scrollRef}
-        className="flex max-h-[calc(100vh-180px)] min-w-0 flex-col gap-2 overflow-y-auto overflow-x-hidden rounded-lg border border-border bg-card p-4 shadow-[0_16px_32px_var(--panel-glow)] max-[900px]:max-h-none"
+        className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden rounded-lg border border-border bg-card p-4 shadow-[0_16px_32px_var(--panel-glow)]"
       >
         <div
           role="listbox"
@@ -77,7 +78,7 @@ export const TrackList = forwardRef<TrackListHandle, TrackListProps>(
         >
           {rowVirtualizer.getVirtualItems().map((virtualRow) => {
             const file = files[virtualRow.index];
-            const isFavorite = favoriteSet.has(file.path);
+            const isFavorite = favoriteSet.has(trackKey(file.path));
             const isActive = active?.path === file.path;
             return (
               <div
@@ -94,6 +95,7 @@ export const TrackList = forwardRef<TrackListHandle, TrackListProps>(
                 style={{ transform: `translateY(${virtualRow.start}px)` }}
                 onClick={() => onSelect(file)}
                 onKeyDown={(event) => {
+                  if (event.target !== event.currentTarget) return;
                   if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();
                     onSelect(file);
@@ -136,7 +138,7 @@ export const TrackList = forwardRef<TrackListHandle, TrackListProps>(
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-7 w-7 rounded-md opacity-0 transition-opacity pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100"
+                      className="h-7 w-7 rounded-md opacity-0 transition-opacity pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:opacity-100"
                       onClick={(event) => {
                         event.preventDefault();
                         event.stopPropagation();
@@ -151,7 +153,7 @@ export const TrackList = forwardRef<TrackListHandle, TrackListProps>(
                     variant="ghost"
                     size="icon"
                     className={cn(
-                      'h-7 w-7 rounded-md opacity-0 transition-opacity pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100',
+                      'h-7 w-7 rounded-md opacity-0 transition-opacity pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:opacity-100',
                       isFavorite && 'text-primary',
                     )}
                     onClick={(event) => {

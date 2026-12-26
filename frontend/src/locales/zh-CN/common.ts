@@ -106,6 +106,10 @@ const common = {
   'track.unfavorite': '移出收藏',
   'track.removeFromPlaylist': '移出歌单',
   'track.noMatches': '没有符合筛选条件的歌曲。',
+  'track.unavailable': '查看 {count} 首暂不可用的歌曲',
+  'track.unavailableHint':
+    '当前音乐目录中未找到这些文件。你可以重新连接磁盘并刷新曲库，也可以逐条移除歌单引用。移除不会删除本地文件。',
+  'track.removeReference': '移除引用',
   'queue.title': '播放队列',
   'queue.empty': '队列为空',
   'queue.add': '加入队列',

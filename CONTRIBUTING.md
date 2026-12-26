@@ -34,6 +34,13 @@ go install github.com/wailsapp/wails/v2/cmd/wails@latest
 
 ## 2. 常用开发命令
 
+在仓库根目录执行以下离线回归测试。前端测试使用 Node.js 22.18+ 或 Node.js 24 内置的 TypeScript 支持。测试使用临时文件和模拟路径，无需个人曲库。
+
+```powershell
+go test ./internal/...
+pnpm --dir frontend test
+```
+
 - 启动开发（前后端一起）：
 
 ```powershell

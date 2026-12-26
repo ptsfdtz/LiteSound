@@ -161,7 +161,6 @@ export function usePlayer(options: UsePlayerOptions) {
     const files = filteredFilesRef.current;
     const mode = playModeRef.current;
     const current = activeRef.current;
-    if (!files.length) return;
     if (mode === 'repeat' && current) {
       void selectTrack(current);
       return;
@@ -171,6 +170,7 @@ export function usePlayer(options: UsePlayerOptions) {
       void selectTrack(queued);
       return;
     }
+    if (!files.length) return;
     const index = current ? files.findIndex((file) => file.path === current.path) : -1;
     if (mode === 'shuffle') {
       void selectTrack(files[pickRandomIndex(index, files.length)]);

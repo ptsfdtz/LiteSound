@@ -16,6 +16,7 @@ export function useMusicLibrary() {
   const [composerFilter, setComposerFilter] = useState('All');
   const [albumFilter, setAlbumFilter] = useState('All');
   const [trackQuery, setTrackQuery] = useState('');
+  const [filtersReady, setFiltersReady] = useState(false);
   const [lastPlayedPath, setLastPlayedPath] = useState('');
   const [lastPlayedAt, setLastPlayedAt] = useState(0);
   const [lastPlayedPosition, setLastPlayedPosition] = useState(0);
@@ -94,6 +95,7 @@ export function useMusicLibrary() {
         if (savedQuery) {
           setTrackQuery(savedQuery);
         }
+        setFiltersReady(true);
         void startScan();
       })
       .catch((err) => {
@@ -111,11 +113,12 @@ export function useMusicLibrary() {
   }, [applyFiles, setLibraryStatus, startScan, t]);
 
   useEffect(() => {
+    if (!filtersReady) return;
     const timer = window.setTimeout(() => {
       void api.setFilters(composerFilter, albumFilter, trackQuery);
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [composerFilter, albumFilter, trackQuery]);
+  }, [composerFilter, albumFilter, trackQuery, filtersReady]);
 
   const refresh = startScan;
 

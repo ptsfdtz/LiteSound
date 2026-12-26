@@ -14,6 +14,8 @@ import { usePlayer } from '@/hooks/usePlayer';
 import { useTheme } from '@/hooks/useTheme';
 import { usePlaybackQueue } from '@/hooks/usePlaybackQueue';
 import { findTrackByPath } from '@/utils/media';
+import { indexTracks, playlistContents } from '@/utils/trackPaths';
+import { UnavailableTracks } from '@/components/TrackList/UnavailableTracks';
 import { Toaster } from '@/components/ui/sonner';
 import { useUpdater } from '@/hooks/useUpdater';
 
@@ -56,31 +58,27 @@ function App() {
     toggleFavorite,
   } = usePlaylists();
 
-  const { theme, setTheme } = useTheme();
+  const { theme, effectiveTheme, setTheme } = useTheme();
   const updater = useUpdater();
-  const playbackQueue = usePlaybackQueue(files);
+  const library = useMemo(() => indexTracks(files), [files]);
+  const playbackQueue = usePlaybackQueue(library);
 
   const filteredPathSet = useMemo(
     () => new Set(filteredFiles.map((file) => file.path)),
     [filteredFiles],
   );
 
-  const playlistFiles = useMemo(() => {
-    if (!activePlaylist) return null;
-    const fileMap = new Map(files.map((file) => [file.path, file]));
-    return activePlaylist.tracks
-      .map((path) => fileMap.get(path))
-      .filter((file): file is NonNullable<typeof file> =>
-        Boolean(file && filteredPathSet.has(file.path)),
-      );
-  }, [activePlaylist, files, filteredPathSet]);
+  const contents = useMemo(
+    () => playlistContents(activePlaylist?.tracks ?? [], library),
+    [activePlaylist, library],
+  );
 
   const visibleFiles = useMemo(() => {
     if (activePlaylist) {
-      return playlistFiles ?? [];
+      return contents.available.filter((file) => filteredPathSet.has(file.path));
     }
     return filteredFiles;
-  }, [activePlaylist, filteredFiles, playlistFiles]);
+  }, [activePlaylist, filteredFiles, contents, filteredPathSet]);
 
   const player = usePlayer({
     filteredFiles: visibleFiles,
@@ -144,18 +142,27 @@ function App() {
           files={files}
           totalTracks={files.length}
         />
-        <TrackList
-          ref={trackListRef}
-          files={visibleFiles}
-          active={player.active}
-          favoritePaths={favoritePaths}
-          playlistName={activePlaylist?.name}
-          onToggleFavorite={toggleFavorite}
-          onRemoveFromPlaylist={removeTrackFromPlaylist}
-          onSelect={player.selectTrack}
-          onPlayNext={playbackQueue.playNext}
-          onAddToQueue={playbackQueue.addToQueue}
-        />
+        <section className="flex min-h-0 min-w-0 flex-col gap-2">
+          {activePlaylist && !isScanning && !hasScanError && contents.unavailable.length > 0 && (
+            <UnavailableTracks
+              key={activePlaylist.name}
+              paths={contents.unavailable}
+              onRemove={(path) => removeTrackFromPlaylist(activePlaylist.name, path)}
+            />
+          )}
+          <TrackList
+            ref={trackListRef}
+            files={visibleFiles}
+            active={player.active}
+            favoritePaths={favoritePaths}
+            playlistName={activePlaylist?.name}
+            onToggleFavorite={toggleFavorite}
+            onRemoveFromPlaylist={removeTrackFromPlaylist}
+            onSelect={player.selectTrack}
+            onPlayNext={playbackQueue.playNext}
+            onAddToQueue={playbackQueue.addToQueue}
+          />
+        </section>
       </div>
       <PlayerBar
         active={player.active}
@@ -184,7 +191,7 @@ function App() {
         onRemoveQueueItem={playbackQueue.removeAt}
         onClearQueue={playbackQueue.clear}
       />
-      <Toaster position="top-center" />
+      <Toaster theme={effectiveTheme} position="top-center" />
       <UpdateDialog
         release={updater.release}
         isInstalling={updater.isInstalling}

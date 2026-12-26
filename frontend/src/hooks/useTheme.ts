@@ -5,7 +5,9 @@ export type ThemeMode = 'system' | 'light' | 'dark';
 
 export function useTheme() {
   const [theme, setThemeState] = useState<ThemeMode>('system');
-  const [systemTheme, setSystemTheme] = useState<'light' | 'dark'>('dark');
+  const [systemTheme, setSystemTheme] = useState<'light' | 'dark'>(() =>
+    window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+  );
 
   useEffect(() => {
     let mounted = true;
@@ -49,14 +51,15 @@ export function useTheme() {
     const apply = () => {
       document.documentElement.dataset.theme = effectiveTheme;
     };
-    if ('startViewTransition' in document) {
-      const viewTransition = document as Document & {
-        startViewTransition?: (callback: () => void) => void;
-      };
-      viewTransition.startViewTransition?.(() => apply());
-    } else {
+    const view = document as Document & {
+      startViewTransition?: (callback: () => void) => { ready: Promise<void> };
+    };
+    if (!document.documentElement.dataset.theme || !view.startViewTransition) {
       apply();
+      return;
     }
+    // A newer theme change may skip an in-flight transition. The update still runs.
+    void view.startViewTransition(apply).ready.catch(() => undefined);
   }, [effectiveTheme]);
 
   const setTheme = async (next: ThemeMode) => {
